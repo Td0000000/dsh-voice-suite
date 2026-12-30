@@ -399,7 +399,7 @@ test("tts-bridge registers, switches provider, configures voice, edits pacing, a
     );
     assert.equal(status, 200);
     const parsed = JSON.parse(body);
-    assert.equal(parsed.build, "0.4.0");
+    assert.equal(parsed.build, "0.4.1");
     assert.equal(parsed.config.tts.sampleRate, 44100);
     assert.ok(parsed.cacheStatus);
     assert.equal(registeredProvider.info.audio.sampleRate, 44100);

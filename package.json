@@ -1,7 +1,19 @@
 {
   "name": "dsh-voice-suite",
-  "version": "0.4.0",
-  "description": "DeepSeek Harness voice enhancement suite: Voice Input keyboard/mouse side-button shortcuts, universal HTTP JSON local TTS with on-demand startup and idle VRAM release, official Read Aloud takeover, and opt-in tag-based AI auto-speak.",
+  "version": "0.4.1",
+  "description": "DeepSeek Harness enhancement plugin built on the official Voice input and Read aloud bundles: keyboard/mouse side-button shortcuts, universal HTTP JSON local TTS takeover, on-demand server lifecycle and VRAM release, local WAV cache management, and opt-in tag-based AI auto-speak. Disable the official DeepSeek cloud synthesis toggle (text-to-speech-deepseek) in Plugins when using local TTS.",
+  "author": {
+    "name": "Td0000000",
+    "url": "https://github.com/Td0000000"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Td0000000/dsh-voice-suite.git"
+  },
+  "homepage": "https://github.com/Td0000000/dsh-voice-suite#readme",
+  "bugs": {
+    "url": "https://github.com/Td0000000/dsh-voice-suite/issues"
+  },
   "type": "module",
   "main": "lib/index.js",
   "icon": "./icon.svg",
@@ -17,20 +29,19 @@
     "lib",
     "client.js",
     "locale",
+    "assets",
+    "docs",
     "icon.svg",
     "cordis.patch.yml",
     "README.md",
     "README.en.md",
+    "CHANGELOG.md",
     "LICENSE"
   ],
   "scripts": {
     "lint": "node --check lib/config.js && node --check lib/audio.js && node --check lib/audio-cache.js && node --check lib/tts-engines.js && node --check lib/tts-bridge.js && node --check lib/tts-lifecycle.js && node --check lib/tag-autospeak.js && node --check lib/stt-bridge.js && node --check lib/index.js && node --check client.js && node --check tools/pack.mjs",
     "test": "node --test test/*.test.mjs",
     "pack": "node tools/pack.mjs"
-  },
-  "repository": {
-    "type": "git",
-    "url": "https://github.com/Td0000000/dsh-voice-suite.git"
   },
   "license": "MIT",
   "keywords": [

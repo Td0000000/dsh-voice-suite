@@ -49,7 +49,7 @@ function loadClientModule() {
       status: 200,
       json: async () => ({
         ok: true,
-        build: "0.4.0",
+        build: "0.4.1",
         config: {
           shortcuts: {
             voiceInput: {
@@ -111,7 +111,7 @@ function loadClientModule() {
   return { exports, mockWindow, mockDocument };
 }
 
-test("registers settings.section at order 41 (below dsh-preset-editor order 40), icon, and toast overlay", () => {
+test("registers settings.section, icon, markdown fence, and toast overlay", () => {
   const { exports } = loadClientModule();
   const registrations = [];
   const cleanups = [];
@@ -294,4 +294,37 @@ test("client.js removes shortcut examples and voice dropdown while adding local 
   assert.match(code, /本地音频缓存/);
   assert.match(code, /打开目录/);
   assert.match(code, /清理缓存/);
+});
+
+test("plugin metadata, detail docs, SVGs, and READMEs follow DSH publishing standards", () => {
+  const root = path.resolve(import.meta.dirname, "..");
+  const pkg = JSON.parse(fs.readFileSync(path.join(root, "package.json"), "utf8"));
+  const zhLocale = JSON.parse(fs.readFileSync(path.join(root, "locale/zh.json"), "utf8"));
+  const enLocale = JSON.parse(fs.readFileSync(path.join(root, "locale/en.json"), "utf8"));
+  const readmeZh = fs.readFileSync(path.join(root, "README.md"), "utf8");
+  const readmeEn = fs.readFileSync(path.join(root, "README.en.md"), "utf8");
+  const previewSvg = fs.readFileSync(path.join(root, "docs/preview.svg"), "utf8");
+
+  assert.equal(pkg.dsh?.manifestVersion, 1);
+  assert.ok(pkg.dsh?.bundle?.patch);
+  assert.ok(pkg.files.includes("docs"));
+  assert.ok(pkg.files.includes("assets"));
+
+  for (const text of [pkg.description, zhLocale.meta.description, enLocale.meta.description, readmeZh, readmeEn]) {
+    assert.doesNotMatch(text, /预设编辑|Preset Editor/i);
+  }
+  assert.match(zhLocale.meta.description, /text-to-speech-deepseek/);
+  assert.match(enLocale.meta.description, /text-to-speech-deepseek/);
+  assert.match(readmeZh, /dsh-experimental-voice-input-bundle/);
+  assert.match(readmeZh, /dsh-read-aloud-bundle/);
+  assert.match(readmeZh, /DeepSeek 云端合成/);
+  assert.match(readmeEn, /DeepSeek cloud synthesis/);
+
+  assert.equal(zhLocale.meta.detail, "docs/DETAIL.zh.md");
+  assert.equal(enLocale.meta.detail, "docs/DETAIL.md");
+  assert.ok(fs.existsSync(path.join(root, zhLocale.meta.detail)));
+  assert.ok(fs.existsSync(path.join(root, enLocale.meta.detail)));
+  assert.ok(fs.existsSync(path.join(root, "assets/banner.svg")));
+  assert.match(previewSvg, /viewBox="0 0 640 360"/);
+  assert.doesNotMatch(previewSvg, /<(text|script|style|foreignObject)\b/i);
 });

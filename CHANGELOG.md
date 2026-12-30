@@ -1,0 +1,46 @@
+# Changelog
+
+All notable changes to `dsh-voice-suite` are documented in this file.
+
+## [0.4.1] - 2026-12-31
+
+### Changed
+- Rewrote `README.md`, `README.en.md`, and `locale/*.json` descriptions to follow official DSH plugin publishing standards and removed non-generic ordering wording.
+- Added detailed documentation explaining how this plugin builds on DSH's two official bundles (`@deepseek-ai/dsh-experimental-voice-input-bundle` and `@deepseek-ai/dsh-read-aloud-bundle`) and highlighting that users should disable the official **DeepSeek 云端合成** (`text-to-speech-deepseek` / `@deepseek-ai/dsh-text-to-speech-deepseek`) toggle when using local TTS.
+- Added `assets/banner.svg` for the GitHub repository page, `docs/DETAIL.md`, `docs/DETAIL.zh.md`, and self-contained text-free `docs/preview.svg` for DSH Plugin Manager details.
+- Completed `package.json` publishing metadata (`author`, `repository`, `homepage`, `bugs`, `files`) and updated `tools/pack.mjs` verification checks.
+
+## [0.4.0] - 2026-12-31
+
+### Added
+- Local audio cache module (`lib/audio-cache.js`) with default directory `~/.dsh/voice-suite-cache`, customizable folder path, cache-hit reuse (skipping TTS server wake), one-click **Open folder**, and safe **Clear cache** (only removes `dsh-tts-*.wav`).
+
+### Changed
+- Removed the manual voice dropdown and voice-list input from Settings UI; voices, languages, and models are now passed directly inside the JSON request body.
+- Simplified the shortcut recorder by removing preset example buttons and keeping only the **Clear** button.
+- Cleaned built-in default configuration to remove machine-specific paths.
+
+## [0.3.1] - 2026-12-30
+
+### Changed
+- Refined the default tag-based auto-speak prompt so AI outputs 1–3 concise spoken sentences focusing on key points instead of repeating the full response.
+
+## [0.3.0] - 2026-12-30
+
+### Added
+- Replaced AI tool-call TTS (`local_tts`) with opt-in tag-based auto-speak (`<tts>...</tts>` / ```` ```tts ````), disabled by default with zero prompt token overhead.
+- Added background TTS server lifecycle management (`on-demand` auto-start & idle/immediate VRAM release, `resident`, `external`) with manual Start/Release buttons.
+
+### Changed
+- Simplified TTS configuration UI to a single endpoint URL plus a universal JSON request body supporting OpenAI-compatible and arbitrary local HTTP TTS servers.
+
+## [0.2.0] - 2026-12-30
+
+### Added
+- Universal HTTP JSON TTS bridge registering with official `ctx.textToSpeech`, official Read Aloud takeover, inline auditioning, and `ffmpeg` fallback resampling.
+- Automatic disk reload (`fs.watch` + reload on `GET /dsh-voice-suite/state`).
+
+## [0.1.0] - 2026-12-30
+
+### Added
+- Initial release with in-window Voice Input keyboard/mouse side-button shortcuts and official Speech-to-Text settings extension (`Settings > Voice suite`).

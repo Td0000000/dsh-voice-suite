@@ -59,8 +59,14 @@ const requiredFiles = [
   "package/lib/stt-bridge.js",
   "package/locale/zh.json",
   "package/locale/en.json",
+  "package/assets/banner.svg",
+  "package/docs/DETAIL.md",
+  "package/docs/DETAIL.zh.md",
+  "package/docs/preview.svg",
   "package/README.md",
   "package/README.en.md",
+  "package/CHANGELOG.md",
+  "package/LICENSE",
 ];
 for (const reqFile of requiredFiles) {
   if (!normalizedListing.has(reqFile)) {

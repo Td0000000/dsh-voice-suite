@@ -13,7 +13,7 @@ window.__ModuleLoader__.load({
     const { useState, useEffect, useCallback, useRef } = React;
 
     const NAME = "dsh-voice-suite";
-    const ORDER = 41; // Immediately below dsh-preset-editor (order: 40)
+    const ORDER = 41; // Settings section slot order
     const INJECT = ["slots"];
     const STYLE_ID = "dsh-vs-styles";
 
@@ -1642,7 +1642,7 @@ window.__ModuleLoader__.load({
             h("button", { type: "button", className: "dsh-vs-tab" + (tab === "stt" ? " is-active" : ""), onClick: () => setTab("stt") }, "语音转文字扩展"),
             h("button", { type: "button", className: "dsh-vs-tab" + (tab === "tts" ? " is-active" : ""), onClick: () => setTab("tts") }, "本地 TTS"),
           ),
-          h("span", { className: "dsh-vs-hint dsh-vs-mono" }, `v${data?.build || "0.4.0"}`),
+          h("span", { className: "dsh-vs-hint dsh-vs-mono" }, `v${data?.build || "0.4.1"}`),
         ),
         tab === "shortcuts" ? renderShortcutsTab() : tab === "stt" ? renderSttTab() : renderTtsTab(),
         h(
@@ -2042,14 +2042,14 @@ window.__ModuleLoader__.load({
         };
       });
 
-      // Settings entry directly below Preset Editor (order: 40 -> 41)
+      // Settings entry
       ctx.slots.inject("settings.section", () =>
         ctx.slots.register(
           {
             name: "settings.section",
             id: NAME,
             order: ORDER,
-            label: () => (isZhLocale(ctx) ? "语音增强" : "Voice Suite"),
+            label: () => (isZhLocale(ctx) ? "语音增强" : "Voice suite"),
           },
           () =>
             h(VoiceSuiteSettings, {
