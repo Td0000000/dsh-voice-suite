@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Voice Suite",
+    "description": "Configure in-window Voice Input keyboard/mouse side-button shortcuts, universal HTTP JSON local TTS with official Read Aloud takeover, on-demand server lifecycle and idle VRAM release, and opt-in tag-based AI auto-speak (no tool calling) under Settings > Voice Suite (below Preset Editor)."
+  }
+}

@@ -1,0 +1,4 @@
+# dsh-voice-suite bundle patch
+- insert:
+    - id: dsh-voice-suite
+      name: 'dsh-voice-suite'

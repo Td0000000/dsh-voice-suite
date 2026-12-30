@@ -1,0 +1,68 @@
+{
+  "name": "dsh-voice-suite",
+  "version": "0.4.0",
+  "description": "DeepSeek Harness voice enhancement suite: Voice Input keyboard/mouse side-button shortcuts, universal HTTP JSON local TTS with on-demand startup and idle VRAM release, official Read Aloud takeover, and opt-in tag-based AI auto-speak.",
+  "type": "module",
+  "main": "lib/index.js",
+  "icon": "./icon.svg",
+  "exports": {
+    ".": "./lib/index.js",
+    "./client": "./client.js",
+    "./package.json": "./package.json",
+    "./cordis.patch.yml": "./cordis.patch.yml",
+    "./icon": "./icon.svg",
+    "./locale/*.json": "./locale/*.json"
+  },
+  "files": [
+    "lib",
+    "client.js",
+    "locale",
+    "icon.svg",
+    "cordis.patch.yml",
+    "README.md",
+    "README.en.md",
+    "LICENSE"
+  ],
+  "scripts": {
+    "lint": "node --check lib/config.js && node --check lib/audio.js && node --check lib/audio-cache.js && node --check lib/tts-engines.js && node --check lib/tts-bridge.js && node --check lib/tts-lifecycle.js && node --check lib/tag-autospeak.js && node --check lib/stt-bridge.js && node --check lib/index.js && node --check client.js && node --check tools/pack.mjs",
+    "test": "node --test test/*.test.mjs",
+    "pack": "node tools/pack.mjs"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Td0000000/dsh-voice-suite.git"
+  },
+  "license": "MIT",
+  "keywords": [
+    "dsh",
+    "dsh-plugin",
+    "deepseek-harness",
+    "voice-input",
+    "read-aloud",
+    "tts",
+    "stt",
+    "shortcuts"
+  ],
+  "dsh": {
+    "manifestVersion": 1,
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    },
+    "client": {
+      "platform": "web",
+      "immediately": true,
+      "inject": [
+        "@deepseek-ai/dsh-client-ui-slots",
+        "@deepseek-ai/dsh-client-locale",
+        "@deepseek-ai/dsh-client-ui-settings"
+      ]
+    }
+  },
+  "engines": {
+    "dsh": "^0.4.0-alpha.1",
+    "node": ">=20.19.0"
+  },
+  "peerDependencies": {
+    "@deepseek-ai/cordis": "^4.1.0 || ^4.2.0-alpha.3 || ^4.3.0-alpha.1"
+  }
+}
