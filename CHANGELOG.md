@@ -2,6 +2,11 @@
 
 All notable changes to `dsh-voice-suite` are documented in this file.
 
+## [0.6.1] - 2026-12-31
+
+### Added
+- Optional background server lifecycle (`on-demand` auto-start & idle release / `resident` / `external`) for custom HTTP STT providers, reusing `createServerLifecycle()` from `lib/tts-lifecycle.js`, with `/dsh-voice-suite/stt/server/start` and `/dsh-voice-suite/stt/server/stop` routes and compact controls inside STT advanced settings.
+
 ## [0.6.0] - 2026-12-31
 
 ### Added

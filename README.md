@@ -6,7 +6,7 @@
 
 **简体中文** · [English](README.en.md) · [更新日志](CHANGELOG.md) · [Releases](https://github.com/Td0000000/dsh-voice-suite/releases) · [MIT License](LICENSE)
 
-[![Version](https://img.shields.io/badge/version-v0.6.0-2563eb.svg)](https://github.com/Td0000000/dsh-voice-suite/releases/tag/v0.6.0)
+[![Version](https://img.shields.io/badge/version-v0.6.1-2563eb.svg)](https://github.com/Td0000000/dsh-voice-suite/releases/tag/v0.6.1)
 [![DSH Support](https://img.shields.io/badge/DSH-0.4.0--alpha.1%2B-0f766e.svg)](#宿主版本兼容)
 [![License: MIT](https://img.shields.io/badge/license-MIT-4f7cff.svg)](LICENSE)
 [![DSH Web Plugin](https://img.shields.io/badge/DSH-Official%20Standard%20Plugin-8a5cff.svg)](#安装方式)
@@ -100,8 +100,8 @@
 把下面这段话直接发给 DeepSeek Harness 里的 Agent：
 
 ```text
-请帮我把 Td0000000/dsh-voice-suite（v0.6.0）安装到当前 DSH profile：
-可使用 github:Td0000000/dsh-voice-suite 或下载 Release 中的 dsh-voice-suite-0.6.0.tgz 进行本地安装，
+请帮我把 Td0000000/dsh-voice-suite（v0.6.1）安装到当前 DSH profile：
+可使用 github:Td0000000/dsh-voice-suite 或下载 Release 中的 dsh-voice-suite-0.6.1.tgz 进行本地安装，
 看到 application=applied 后告诉我重启 DeepSeek Harness。
 ```
 
@@ -114,12 +114,12 @@
 dsh plugin --profile desktop add github:Td0000000/dsh-voice-suite
 
 # 或安装下载好的离线安装包
-dsh plugin --profile desktop add "file:C:/路径/dsh-voice-suite-0.6.0.tgz"
+dsh plugin --profile desktop add "file:C:/路径/dsh-voice-suite-0.6.1.tgz"
 ```
 
 ### 方式三：离线包 / GitHub Release 安装（DSH 标准 npm 包格式）
 
-仓库根目录与 [GitHub Releases v0.6.0](https://github.com/Td0000000/dsh-voice-suite/releases/tag/v0.6.0) 均提供结构自检通过的标准 npm 包 [dsh-voice-suite-0.6.0.tgz](dsh-voice-suite-0.6.0.tgz)（顶层为 `package/`，含完整 `package.json`、`cordis.patch.yml`、`locale/*.json`、`docs/DETAIL*.md`、`docs/preview.svg`、`assets/banner.svg`、`icon.svg`、`lib/*.js` 与 `client.js`），可通过 **设置 → 插件 → 添加插件** 或 DSH `plugin_manager`（`install_bundle`）直接安装。
+仓库根目录与 [GitHub Releases v0.6.1](https://github.com/Td0000000/dsh-voice-suite/releases/tag/v0.6.1) 均提供结构自检通过的标准 npm 包 [dsh-voice-suite-0.6.1.tgz](dsh-voice-suite-0.6.1.tgz)（顶层为 `package/`，含完整 `package.json`、`cordis.patch.yml`、`locale/*.json`、`docs/DETAIL*.md`、`docs/preview.svg`、`assets/banner.svg`、`icon.svg`、`lib/*.js` 与 `client.js`），可通过 **设置 → 插件 → 添加插件** 或 DSH `plugin_manager`（`install_bundle`）直接安装。
 
 ---
 
@@ -148,7 +148,8 @@ dsh plugin --profile desktop add "file:C:/路径/dsh-voice-suite-0.6.0.tgz"
 
 | 插件版本 | DSH `engines.dsh` 范围 | `@deepseek-ai/cordis` | 已验证版本 |
 | :--- | :--- | :--- | :--- |
-| **`0.6.0`**（当前） | `^0.4.0-alpha.1` | `^4.1.0 \|\| ^4.2.0-alpha.3 \|\| ^4.3.0-alpha.1` | DSH `0.4.1-alpha.1`（Cordis `4.3.1-alpha.1`） |
+| **`0.6.1`**（当前） | `^0.4.0-alpha.1` | `^4.1.0 \|\| ^4.2.0-alpha.3 \|\| ^4.3.0-alpha.1` | DSH `0.4.1-alpha.1`（Cordis `4.3.1-alpha.1`） |
+| `0.6.0` | `^0.4.0-alpha.1` | `^4.1.0 \|\| ^4.2.0-alpha.3 \|\| ^4.3.0-alpha.1` | DSH `0.4.1-alpha.1`（Cordis `4.3.1-alpha.1`） |
 | `0.5.0` | `^0.4.0-alpha.1` | `^4.1.0 \|\| ^4.2.0-alpha.3 \|\| ^4.3.0-alpha.1` | DSH `0.4.1-alpha.1`（Cordis `4.3.1-alpha.1`） |
 | `0.4.1` | `^0.4.0-alpha.1` | `^4.1.0 \|\| ^4.2.0-alpha.3 \|\| ^4.3.0-alpha.1` | DSH `0.4.1-alpha.1`（Cordis `4.3.1-alpha.1`） |
 | `0.4.0` | `^0.4.0-alpha.1` | `^4.1.0 \|\| ^4.2.0-alpha.3 \|\| ^4.3.0-alpha.1` | DSH `0.4.1-alpha.1` |

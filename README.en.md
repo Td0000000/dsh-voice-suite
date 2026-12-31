@@ -6,7 +6,7 @@
 
 [简体中文](README.md) · **English** · [Changelog](CHANGELOG.md) · [Releases](https://github.com/Td0000000/dsh-voice-suite/releases) · [MIT License](LICENSE)
 
-[![Version](https://img.shields.io/badge/version-v0.6.0-2563eb.svg)](https://github.com/Td0000000/dsh-voice-suite/releases/tag/v0.6.0)
+[![Version](https://img.shields.io/badge/version-v0.6.1-2563eb.svg)](https://github.com/Td0000000/dsh-voice-suite/releases/tag/v0.6.1)
 [![DSH Support](https://img.shields.io/badge/DSH-0.4.0--alpha.1%2B-0f766e.svg)](#host-compatibility)
 [![License: MIT](https://img.shields.io/badge/license-MIT-4f7cff.svg)](LICENSE)
 [![DSH Web Plugin](https://img.shields.io/badge/DSH-Official%20Standard%20Plugin-8a5cff.svg)](#installation)
@@ -95,8 +95,8 @@ After installing, restart or reload DeepSeek Harness and open **Settings → Voi
 
 ### Option 1: Ask Your DSH Agent
 ```text
-Please install Td0000000/dsh-voice-suite (v0.6.0) into my current DSH profile
-using github:Td0000000/dsh-voice-suite (or dsh-voice-suite-0.6.0.tgz from the Release),
+Please install Td0000000/dsh-voice-suite (v0.6.1) into my current DSH profile
+using github:Td0000000/dsh-voice-suite (or dsh-voice-suite-0.6.1.tgz from the Release),
 and let me know when application=applied so I can restart DeepSeek Harness.
 ```
 
@@ -106,11 +106,11 @@ and let me know when application=applied so I can restart DeepSeek Harness.
 dsh plugin --profile desktop add github:Td0000000/dsh-voice-suite
 
 # Or install the pre-packed tarball locally
-dsh plugin --profile desktop add "file:C:/path/to/dsh-voice-suite-0.6.0.tgz"
+dsh plugin --profile desktop add "file:C:/path/to/dsh-voice-suite-0.6.1.tgz"
 ```
 
 ### Option 3: Offline Bundle / GitHub Release (Official DSH Tarball Layout)
-Both the repository root and [GitHub Releases v0.6.0](https://github.com/Td0000000/dsh-voice-suite/releases/tag/v0.6.0) provide the verified npm-format tarball [dsh-voice-suite-0.6.0.tgz](dsh-voice-suite-0.6.0.tgz) (top-level `package/` with `package.json`, `cordis.patch.yml`, `locale/*.json`, `docs/DETAIL*.md`, `docs/preview.svg`, `assets/banner.svg`, `icon.svg`, `lib/*.js`, and `client.js`). Install via **Settings → Plugins → Add plugin** or `plugin_manager` (`install_bundle`).
+Both the repository root and [GitHub Releases v0.6.1](https://github.com/Td0000000/dsh-voice-suite/releases/tag/v0.6.1) provide the verified npm-format tarball [dsh-voice-suite-0.6.1.tgz](dsh-voice-suite-0.6.1.tgz) (top-level `package/` with `package.json`, `cordis.patch.yml`, `locale/*.json`, `docs/DETAIL*.md`, `docs/preview.svg`, `assets/banner.svg`, `icon.svg`, `lib/*.js`, and `client.js`). Install via **Settings → Plugins → Add plugin** or `plugin_manager` (`install_bundle`).
 
 ---
 
@@ -118,7 +118,8 @@ Both the repository root and [GitHub Releases v0.6.0](https://github.com/Td00000
 
 | Plugin Version | `engines.dsh` | `@deepseek-ai/cordis` | Verified Target |
 | :--- | :--- | :--- | :--- |
-| **`0.6.0`** (current) | `^0.4.0-alpha.1` | `^4.1.0 \|\| ^4.2.0-alpha.3 \|\| ^4.3.0-alpha.1` | DSH `0.4.1-alpha.1` (Cordis `4.3.1-alpha.1`) |
+| **`0.6.1`** (current) | `^0.4.0-alpha.1` | `^4.1.0 \|\| ^4.2.0-alpha.3 \|\| ^4.3.0-alpha.1` | DSH `0.4.1-alpha.1` (Cordis `4.3.1-alpha.1`) |
+| `0.6.0` | `^0.4.0-alpha.1` | `^4.1.0 \|\| ^4.2.0-alpha.3 \|\| ^4.3.0-alpha.1` | DSH `0.4.1-alpha.1` (Cordis `4.3.1-alpha.1`) |
 | `0.5.0` | `^0.4.0-alpha.1` | `^4.1.0 \|\| ^4.2.0-alpha.3 \|\| ^4.3.0-alpha.1` | DSH `0.4.1-alpha.1` (Cordis `4.3.1-alpha.1`) |
 | `0.4.1` | `^0.4.0-alpha.1` | `^4.1.0 \|\| ^4.2.0-alpha.3 \|\| ^4.3.0-alpha.1` | DSH `0.4.1-alpha.1` (Cordis `4.3.1-alpha.1`) |
 | `0.4.0` | `^0.4.0-alpha.1` | `^4.1.0 \|\| ^4.2.0-alpha.3 \|\| ^4.3.0-alpha.1` | DSH `0.4.1-alpha.1` |

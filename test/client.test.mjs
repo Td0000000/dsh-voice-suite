@@ -49,7 +49,7 @@ function loadClientModule() {
       status: 200,
       json: async () => ({
         ok: true,
-        build: "0.6.0",
+        build: "0.6.1",
         config: {
           shortcuts: {
             voiceInput: {

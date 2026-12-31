@@ -720,6 +720,24 @@ window.__ModuleLoader__.load({
         });
       }, []);
 
+      const updateSttCustomLifecycle = useCallback((patch) => {
+        setDraft((prev) => {
+          if (!prev) return prev;
+          const prevStt = prev.stt || {};
+          const prevCustom = prevStt.custom || {};
+          return {
+            ...prev,
+            stt: {
+              ...prevStt,
+              custom: {
+                ...prevCustom,
+                lifecycle: { ...(prevCustom.lifecycle || {}), ...patch },
+              },
+            },
+          };
+        });
+      }, []);
+
       const handleSave = async () => {
         if (!draft) return;
         setBusy(true);
@@ -937,6 +955,28 @@ window.__ModuleLoader__.load({
             text: mode === "custom"
               ? "已启用并切换至自定义本地 STT 服务。"
               : "已恢复官方默认语音识别服务。",
+          });
+        } catch (err) {
+          setBanner({ kind: "err", text: String(err?.message || err) });
+        } finally {
+          setBusy(false);
+        }
+      };
+
+      const handleSttServerAction = async (action) => {
+        setBusy(true);
+        setBanner(null);
+        try {
+          if (draft?.stt?.custom) await saveConfigPatch({ stt: { custom: draft.stt.custom } });
+          const res = await fetchJson(`/dsh-voice-suite/stt/server/${action}`, { method: "POST" });
+          if (!res.data?.ok) {
+            setBanner({ kind: "err", text: res.data?.error || "操作失败" });
+            return;
+          }
+          await reloadState();
+          setBanner({
+            kind: "ok",
+            text: action === "start" ? "本地 STT 后台服务已就绪。" : "本地 STT 后台服务已释放。",
           });
         } catch (err) {
           setBanner({ kind: "err", text: String(err?.message || err) });
@@ -1329,6 +1369,76 @@ window.__ModuleLoader__.load({
                     value: customStt.timeoutMs || 60000,
                     onChange: (e) => updateSttCustom({ timeoutMs: Number(e.target.value) }),
                   }),
+                ),
+                h(
+                  "div",
+                  { className: "dsh-vs-grid" },
+                  h(
+                    "div",
+                    { className: "dsh-vs-field" },
+                    h("label", { className: "dsh-vs-label" }, "后台服务模式"),
+                    h(
+                      "select",
+                      {
+                        className: "dsh-vs-select",
+                        value: customStt.lifecycle?.mode || "external",
+                        onChange: (e) => updateSttCustomLifecycle({ mode: e.target.value }),
+                      },
+                      h("option", { value: "on-demand" }, "按需启动并空闲释放"),
+                      h("option", { value: "resident" }, "常驻后台"),
+                      h("option", { value: "external" }, "外部手动管理"),
+                    ),
+                  ),
+                  h(
+                    "div",
+                    { className: "dsh-vs-field" },
+                    h("label", { className: "dsh-vs-label" }, "空闲释放秒数"),
+                    h("input", {
+                      type: "number",
+                      min: 0,
+                      max: 3600,
+                      className: "dsh-vs-input",
+                      value: customStt.lifecycle?.idleReleaseSeconds ?? 300,
+                      onChange: (e) => updateSttCustomLifecycle({ idleReleaseSeconds: Number(e.target.value) }),
+                    }),
+                  ),
+                ),
+                h(
+                  "div",
+                  { className: "dsh-vs-grid" },
+                  h(
+                    "div",
+                    { className: "dsh-vs-field" },
+                    h("label", { className: "dsh-vs-label" }, "启动命令（可选）"),
+                    h("input", {
+                      type: "text",
+                      className: "dsh-vs-input dsh-vs-mono",
+                      value: customStt.lifecycle?.startCommand || "",
+                      onChange: (e) => updateSttCustomLifecycle({ startCommand: e.target.value }),
+                    }),
+                  ),
+                  h(
+                    "div",
+                    { className: "dsh-vs-field" },
+                    h("label", { className: "dsh-vs-label" }, "健康检查链接（可选）"),
+                    h("input", {
+                      type: "text",
+                      className: "dsh-vs-input dsh-vs-mono",
+                      value: customStt.lifecycle?.healthUrl || "",
+                      onChange: (e) => updateSttCustomLifecycle({ healthUrl: e.target.value }),
+                    }),
+                  ),
+                ),
+                h(
+                  "div",
+                  { className: "dsh-vs-row" },
+                  h(
+                    "span",
+                    { className: "dsh-vs-badge " + (data?.sttLifecycleStatus?.state === "running" ? "is-ok" : "is-warn") },
+                    data?.sttLifecycleStatus?.state === "running" ? "STT 服务运行中" : "STT 服务已释放",
+                  ),
+                  h("button", { type: "button", className: "dsh-vs-btn dsh-vs-btn-sm", disabled: busy, onClick: () => void handleSttServerAction("start") }, "启动 STT"),
+                  h("button", { type: "button", className: "dsh-vs-btn dsh-vs-btn-sm dsh-vs-btn-danger", disabled: busy, onClick: () => void handleSttServerAction("stop") }, "释放 STT"),
                 ),
               ),
             ),
@@ -1842,7 +1952,7 @@ window.__ModuleLoader__.load({
             h("button", { type: "button", className: "dsh-vs-tab" + (tab === "stt" ? " is-active" : ""), onClick: () => setTab("stt") }, "语音转文字扩展"),
             h("button", { type: "button", className: "dsh-vs-tab" + (tab === "tts" ? " is-active" : ""), onClick: () => setTab("tts") }, "本地 TTS"),
           ),
-          h("span", { className: "dsh-vs-hint dsh-vs-mono" }, `v${data?.build || "0.6.0"}`),
+          h("span", { className: "dsh-vs-hint dsh-vs-mono" }, `v${data?.build || "0.6.1"}`),
         ),
         tab === "shortcuts" ? renderShortcutsTab() : tab === "stt" ? renderSttTab() : renderTtsTab(),
         h(
