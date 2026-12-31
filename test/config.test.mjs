@@ -18,11 +18,13 @@ import {
   saveConfig,
 } from "../lib/config.js";
 
-test("defaultConfig returns v3 universal HTTP TTS schema with autoSpeak disabled and cache enabled", () => {
+test("defaultConfig returns v3 schema with autoSpeak enabled (preset-only), cache enabled, and custom STT defaults", () => {
   const cfg = defaultConfig();
   assert.equal(cfg.version, 3);
   assert.equal(cfg.shortcuts.voiceInput.enabled, true);
   assert.equal("readAloud" in cfg.shortcuts, false);
+  assert.equal(cfg.stt.custom.enabled, false);
+  assert.equal(cfg.stt.custom.endpointUrl, "http://127.0.0.1:8080/v1/audio/transcriptions");
   assert.equal(cfg.tts.providerId, LOCAL_TTS_PROVIDER_ID);
   assert.equal(cfg.tts.endpointUrl, "http://127.0.0.1:8080/v1/audio/speech");
   assert.equal(cfg.tts.sampleRate, 24000);
@@ -33,7 +35,7 @@ test("defaultConfig returns v3 universal HTTP TTS schema with autoSpeak disabled
   assert.equal(cfg.tts.lifecycle.mode, "on-demand");
   assert.equal(cfg.tts.lifecycle.startCommand, "");
   assert.equal(cfg.tts.lifecycle.idleReleaseSeconds, 60);
-  assert.equal(cfg.tts.autoSpeak.enabled, false);
+  assert.equal(cfg.tts.autoSpeak.enabled, true);
   assert.equal(cfg.tts.autoSpeak.tagName, "tts");
   assert.equal(cfg.tts.autoSpeak.prompt, DEFAULT_AUTO_SPEAK_PROMPT);
   assert.match(DEFAULT_AUTO_SPEAK_PROMPT, /<\{\{tag\}\}>/);

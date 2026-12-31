@@ -6,7 +6,7 @@
 
 [简体中文](README.md) · **English** · [Changelog](CHANGELOG.md) · [Releases](https://github.com/Td0000000/dsh-voice-suite/releases) · [MIT License](LICENSE)
 
-[![Version](https://img.shields.io/badge/version-v0.5.0-2563eb.svg)](https://github.com/Td0000000/dsh-voice-suite/releases/tag/v0.5.0)
+[![Version](https://img.shields.io/badge/version-v0.6.0-2563eb.svg)](https://github.com/Td0000000/dsh-voice-suite/releases/tag/v0.6.0)
 [![DSH Support](https://img.shields.io/badge/DSH-0.4.0--alpha.1%2B-0f766e.svg)](#host-compatibility)
 [![License: MIT](https://img.shields.io/badge/license-MIT-4f7cff.svg)](LICENSE)
 [![DSH Web Plugin](https://img.shields.io/badge/DSH-Official%20Standard%20Plugin-8a5cff.svg)](#installation)
@@ -44,8 +44,11 @@ This plugin does not ship speech models or weights. It **explicitly depends on a
 - Minimal shortcut recorder with only a **Clear** button (no preset example clutter).
 - Supports **toggle** and **push-to-talk** modes, optional editable-field activation, mouse navigation prevention, auto-focus after transcript insertion, and lightweight status toasts.
 
-### 2. Speech-to-Text Extension Controls
-- Switch default recognition providers (e.g. local SenseVoice) and language (`auto`, `zh`, `en`, `yue`, `ja`, `ko`, etc.).
+### 2. Speech-to-Text Controls & Custom STT Endpoint
+- Switch default recognition providers (official SenseVoice, DeepSeek cloud, or your custom local STT) and language (`auto`, `zh`, `en`, `yue`, `ja`, `ko`, etc.).
+- **Custom STT endpoint (local / OpenAI-compatible)**: enter a **POST URL** and a **JSON request body**, with one-click **Enable custom STT** / **Restore official default**:
+  - Defaults to OpenAI / Whisper.cpp `multipart/form-data` WAV upload (omitting empty `language` on `"auto"` so servers auto-detect).
+  - Automatically switches to JSON POST when `{{audio_base64}}` is present; advanced options cover display name, headers JSON, file field name, JSON text extraction path, and timeout.
 - Edit official `api-speech-to-text` and `speech-to-text-sensevoice` limits (`maxDurationSeconds`, `maxAudioBytes`) via `configEditor`.
 
 ### 3. Universal HTTP JSON Local TTS & Official Read-Aloud Takeover
@@ -81,7 +84,7 @@ This plugin does not ship speech models or weights. It **explicitly depends on a
 | :--- | :--- | :--- | :--- |
 | **DeepSeek cloud synthesis** (`text-to-speech-deepseek`) | Official Read aloud | On (official) | **Turn OFF for local TTS** to avoid cloud requests & billing |
 | **Local TTS takeover** | `dsh-voice-suite` | On | Local endpoint only; zero requests on cache hits |
-| **AI tag auto-speak** | `dsh-voice-suite/autospeak-plugin` | **Off** | **Never global**; short prompt section injected strictly in opted-in main presets only (zero tokens for subagents) |
+| **AI tag auto-speak** | `dsh-voice-suite/autospeak-plugin` | **On (registry)** | **Never global**; takes effect only when explicitly checked under Non-official plugins inside a main preset (zero tokens for subagents) |
 | **Voice input shortcuts** | `dsh-voice-suite` | On | Triggers official microphone button inside DSH window only |
 
 ---
@@ -92,8 +95,8 @@ After installing, restart or reload DeepSeek Harness and open **Settings → Voi
 
 ### Option 1: Ask Your DSH Agent
 ```text
-Please install Td0000000/dsh-voice-suite (v0.5.0) into my current DSH profile
-using github:Td0000000/dsh-voice-suite (or dsh-voice-suite-0.5.0.tgz from the Release),
+Please install Td0000000/dsh-voice-suite (v0.6.0) into my current DSH profile
+using github:Td0000000/dsh-voice-suite (or dsh-voice-suite-0.6.0.tgz from the Release),
 and let me know when application=applied so I can restart DeepSeek Harness.
 ```
 
@@ -103,11 +106,11 @@ and let me know when application=applied so I can restart DeepSeek Harness.
 dsh plugin --profile desktop add github:Td0000000/dsh-voice-suite
 
 # Or install the pre-packed tarball locally
-dsh plugin --profile desktop add "file:C:/path/to/dsh-voice-suite-0.5.0.tgz"
+dsh plugin --profile desktop add "file:C:/path/to/dsh-voice-suite-0.6.0.tgz"
 ```
 
 ### Option 3: Offline Bundle / GitHub Release (Official DSH Tarball Layout)
-Both the repository root and [GitHub Releases v0.5.0](https://github.com/Td0000000/dsh-voice-suite/releases/tag/v0.5.0) provide the verified npm-format tarball [dsh-voice-suite-0.5.0.tgz](dsh-voice-suite-0.5.0.tgz) (top-level `package/` with `package.json`, `cordis.patch.yml`, `locale/*.json`, `docs/DETAIL*.md`, `docs/preview.svg`, `assets/banner.svg`, `icon.svg`, `lib/*.js`, and `client.js`). Install via **Settings → Plugins → Add plugin** or `plugin_manager` (`install_bundle`).
+Both the repository root and [GitHub Releases v0.6.0](https://github.com/Td0000000/dsh-voice-suite/releases/tag/v0.6.0) provide the verified npm-format tarball [dsh-voice-suite-0.6.0.tgz](dsh-voice-suite-0.6.0.tgz) (top-level `package/` with `package.json`, `cordis.patch.yml`, `locale/*.json`, `docs/DETAIL*.md`, `docs/preview.svg`, `assets/banner.svg`, `icon.svg`, `lib/*.js`, and `client.js`). Install via **Settings → Plugins → Add plugin** or `plugin_manager` (`install_bundle`).
 
 ---
 
@@ -115,7 +118,8 @@ Both the repository root and [GitHub Releases v0.5.0](https://github.com/Td00000
 
 | Plugin Version | `engines.dsh` | `@deepseek-ai/cordis` | Verified Target |
 | :--- | :--- | :--- | :--- |
-| **`0.5.0`** (current) | `^0.4.0-alpha.1` | `^4.1.0 \|\| ^4.2.0-alpha.3 \|\| ^4.3.0-alpha.1` | DSH `0.4.1-alpha.1` (Cordis `4.3.1-alpha.1`) |
+| **`0.6.0`** (current) | `^0.4.0-alpha.1` | `^4.1.0 \|\| ^4.2.0-alpha.3 \|\| ^4.3.0-alpha.1` | DSH `0.4.1-alpha.1` (Cordis `4.3.1-alpha.1`) |
+| `0.5.0` | `^0.4.0-alpha.1` | `^4.1.0 \|\| ^4.2.0-alpha.3 \|\| ^4.3.0-alpha.1` | DSH `0.4.1-alpha.1` (Cordis `4.3.1-alpha.1`) |
 | `0.4.1` | `^0.4.0-alpha.1` | `^4.1.0 \|\| ^4.2.0-alpha.3 \|\| ^4.3.0-alpha.1` | DSH `0.4.1-alpha.1` (Cordis `4.3.1-alpha.1`) |
 | `0.4.0` | `^0.4.0-alpha.1` | `^4.1.0 \|\| ^4.2.0-alpha.3 \|\| ^4.3.0-alpha.1` | DSH `0.4.1-alpha.1` |
 | `0.3.x` | `^0.4.0-alpha.1` | `^4.1.0 \|\| ^4.2.0-alpha.3 \|\| ^4.3.0-alpha.1` | DSH `0.4.1-alpha.1` |

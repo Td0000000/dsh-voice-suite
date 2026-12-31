@@ -6,7 +6,7 @@
 
 **简体中文** · [English](README.en.md) · [更新日志](CHANGELOG.md) · [Releases](https://github.com/Td0000000/dsh-voice-suite/releases) · [MIT License](LICENSE)
 
-[![Version](https://img.shields.io/badge/version-v0.5.0-2563eb.svg)](https://github.com/Td0000000/dsh-voice-suite/releases/tag/v0.5.0)
+[![Version](https://img.shields.io/badge/version-v0.6.0-2563eb.svg)](https://github.com/Td0000000/dsh-voice-suite/releases/tag/v0.6.0)
 [![DSH Support](https://img.shields.io/badge/DSH-0.4.0--alpha.1%2B-0f766e.svg)](#宿主版本兼容)
 [![License: MIT](https://img.shields.io/badge/license-MIT-4f7cff.svg)](LICENSE)
 [![DSH Web Plugin](https://img.shields.io/badge/DSH-Official%20Standard%20Plugin-8a5cff.svg)](#安装方式)
@@ -45,8 +45,11 @@
 - **双触发模式**：支持 **点按切换**（开始 / 停止并识别）和 **按住说话**（可配置最短按住时长）。
 - **实用开关**：支持输入框聚焦时生效、阻止鼠标侧键触发页面前进/后退、转写插入后自动聚焦输入框、操作状态轻提示。
 
-### 2. 语音转文字扩展管理
-- 直接读取并联动官方 `speechToText` 服务状态，一键切换默认识别服务（例如本地 SenseVoice 或其他已启用的识别服务）与识别语言（`auto`、`zh`、`en`、`yue`、`ja`、`ko` 等）。
+### 2. 语音转文字扩展管理与自定义 STT 接口
+- 直接读取并联动官方 `speechToText` 服务状态，一键切换默认识别服务（官方 SenseVoice / DeepSeek 云端 / 自定义本地 STT）与识别语言（`auto`、`zh`、`en`、`yue`、`ja`、`ko` 等）。
+- **新增自定义 STT 接口（本地 / 兼容 OpenAI）**：只需填写 **请求链接（POST）** 和 **请求参数 JSON**，一键「启用自定义 STT」或「恢复官方默认」：
+  - 默认按 OpenAI / Whisper.cpp `multipart/form-data` 上传 WAV 录音（`{{language}}` 在 `auto` 时自动省略以便服务端自动识别语言）。
+  - 若参数 JSON 中包含 `{{audio_base64}}`，自动切换为 JSON POST 模式；高级参数支持自定义显示名称、请求头 JSON、表单字段名、返回文本提取路径（如 `data.text`）及超时时间。
 - 通过 `configEditor` 快捷修改官方 `api-speech-to-text` / `speech-to-text-sensevoice` 的 **最大录音时长（秒）** 和 **最大音频体积（MiB）**。
 
 ### 3. 通用本地 TTS 接口与官方朗读接管
@@ -83,7 +86,7 @@
 | :--- | :--- | :--- | :--- |
 | **DeepSeek 云端合成**（`text-to-speech-deepseek`） | 官方「语音朗读」 | 官方默认开启 | **使用本地 TTS 时请手动关闭**，避免云端请求与按字符计费 |
 | **本地 TTS 接管** | 本插件（联动官方 `text-to-speech`） | 开启 | 仅请求你填写的本地 HTTP 地址；缓存命中时不发起请求 |
-| **AI 标签自动朗读** | 本插件（`dsh-voice-suite/autospeak-plugin`） | **关闭** | **永不全局注入**；仅在勾选了该非官方插件的预设主对话中注入一小段精简提示词，子 Agent 零开销 |
+| **AI 标签自动朗读** | 本插件（`dsh-voice-suite/autospeak-plugin`） | **默认开启登记** | **永不全局注入**；仅在预设的「非官方插件」中勾选后才对该预设主对话生效，子 Agent 零开销 |
 | **语音输入快捷键** | 本插件（联动官方 `voice-input`） | 开启 | 仅在当前 DSH 窗口触发官方麦克风录音按钮，无额外上传 |
 
 ---
@@ -97,8 +100,8 @@
 把下面这段话直接发给 DeepSeek Harness 里的 Agent：
 
 ```text
-请帮我把 Td0000000/dsh-voice-suite（v0.5.0）安装到当前 DSH profile：
-可使用 github:Td0000000/dsh-voice-suite 或下载 Release 中的 dsh-voice-suite-0.5.0.tgz 进行本地安装，
+请帮我把 Td0000000/dsh-voice-suite（v0.6.0）安装到当前 DSH profile：
+可使用 github:Td0000000/dsh-voice-suite 或下载 Release 中的 dsh-voice-suite-0.6.0.tgz 进行本地安装，
 看到 application=applied 后告诉我重启 DeepSeek Harness。
 ```
 
@@ -111,12 +114,12 @@
 dsh plugin --profile desktop add github:Td0000000/dsh-voice-suite
 
 # 或安装下载好的离线安装包
-dsh plugin --profile desktop add "file:C:/路径/dsh-voice-suite-0.5.0.tgz"
+dsh plugin --profile desktop add "file:C:/路径/dsh-voice-suite-0.6.0.tgz"
 ```
 
 ### 方式三：离线包 / GitHub Release 安装（DSH 标准 npm 包格式）
 
-仓库根目录与 [GitHub Releases v0.5.0](https://github.com/Td0000000/dsh-voice-suite/releases/tag/v0.5.0) 均提供结构自检通过的标准 npm 包 [dsh-voice-suite-0.5.0.tgz](dsh-voice-suite-0.5.0.tgz)（顶层为 `package/`，含完整 `package.json`、`cordis.patch.yml`、`locale/*.json`、`docs/DETAIL*.md`、`docs/preview.svg`、`assets/banner.svg`、`icon.svg`、`lib/*.js` 与 `client.js`），可通过 **设置 → 插件 → 添加插件** 或 DSH `plugin_manager`（`install_bundle`）直接安装。
+仓库根目录与 [GitHub Releases v0.6.0](https://github.com/Td0000000/dsh-voice-suite/releases/tag/v0.6.0) 均提供结构自检通过的标准 npm 包 [dsh-voice-suite-0.6.0.tgz](dsh-voice-suite-0.6.0.tgz)（顶层为 `package/`，含完整 `package.json`、`cordis.patch.yml`、`locale/*.json`、`docs/DETAIL*.md`、`docs/preview.svg`、`assets/banner.svg`、`icon.svg`、`lib/*.js` 与 `client.js`），可通过 **设置 → 插件 → 添加插件** 或 DSH `plugin_manager`（`install_bundle`）直接安装。
 
 ---
 
@@ -145,7 +148,8 @@ dsh plugin --profile desktop add "file:C:/路径/dsh-voice-suite-0.5.0.tgz"
 
 | 插件版本 | DSH `engines.dsh` 范围 | `@deepseek-ai/cordis` | 已验证版本 |
 | :--- | :--- | :--- | :--- |
-| **`0.5.0`**（当前） | `^0.4.0-alpha.1` | `^4.1.0 \|\| ^4.2.0-alpha.3 \|\| ^4.3.0-alpha.1` | DSH `0.4.1-alpha.1`（Cordis `4.3.1-alpha.1`） |
+| **`0.6.0`**（当前） | `^0.4.0-alpha.1` | `^4.1.0 \|\| ^4.2.0-alpha.3 \|\| ^4.3.0-alpha.1` | DSH `0.4.1-alpha.1`（Cordis `4.3.1-alpha.1`） |
+| `0.5.0` | `^0.4.0-alpha.1` | `^4.1.0 \|\| ^4.2.0-alpha.3 \|\| ^4.3.0-alpha.1` | DSH `0.4.1-alpha.1`（Cordis `4.3.1-alpha.1`） |
 | `0.4.1` | `^0.4.0-alpha.1` | `^4.1.0 \|\| ^4.2.0-alpha.3 \|\| ^4.3.0-alpha.1` | DSH `0.4.1-alpha.1`（Cordis `4.3.1-alpha.1`） |
 | `0.4.0` | `^0.4.0-alpha.1` | `^4.1.0 \|\| ^4.2.0-alpha.3 \|\| ^4.3.0-alpha.1` | DSH `0.4.1-alpha.1` |
 | `0.3.x` | `^0.4.0-alpha.1` | `^4.1.0 \|\| ^4.2.0-alpha.3 \|\| ^4.3.0-alpha.1` | DSH `0.4.1-alpha.1` |

@@ -2,6 +2,16 @@
 
 All notable changes to `dsh-voice-suite` are documented in this file.
 
+## [0.6.0] - 2026-12-31
+
+### Added
+- **Custom HTTP STT backend (`lib/stt-engines.js`)**: register your own local or OpenAI-compatible Speech-to-Text endpoint directly with DSH's official `ctx.speechToText`, with one-click switching between custom STT and official default providers.
+  - Supports OpenAI / Whisper.cpp `multipart/form-data` WAV uploads by default, and automatic JSON POST when `{{audio_base64}}` is present in the JSON request body.
+  - Adds minimalist **POST URL + JSON request body** UI and collapsed advanced fields (display name, headers JSON, file field, JSON text path, timeout).
+
+### Changed
+- **AI tag auto-speak defaults to enabled in registry mode**: `defaultConfig().tts.autoSpeak.enabled` is now `true`, so it is immediately listed under **「非官方插件」** — while still taking effect **only inside presets that explicitly select it** (zero global or subagent exposure).
+
 ## [0.5.0] - 2026-12-31
 
 ### Changed (Breaking Isolation Improvement)

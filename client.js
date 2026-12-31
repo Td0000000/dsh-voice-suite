@@ -706,6 +706,20 @@ window.__ModuleLoader__.load({
         });
       }, []);
 
+      const updateSttCustom = useCallback((patch) => {
+        setDraft((prev) => {
+          if (!prev) return prev;
+          const prevStt = prev.stt || {};
+          return {
+            ...prev,
+            stt: {
+              ...prevStt,
+              custom: { ...(prevStt.custom || {}), ...patch },
+            },
+          };
+        });
+      }, []);
+
       const handleSave = async () => {
         if (!draft) return;
         setBusy(true);
@@ -901,6 +915,36 @@ window.__ModuleLoader__.load({
         }
       };
 
+      const handleSttTakeover = async (mode) => {
+        setBusy(true);
+        setBanner(null);
+        try {
+          const res = await fetchJson("/dsh-voice-suite/stt/takeover", {
+            method: "POST",
+            headers: { "content-type": "application/json" },
+            body: JSON.stringify({
+              mode,
+              ...(mode === "custom" ? { custom: draft?.stt?.custom || {} } : {}),
+            }),
+          });
+          if (!res.data?.ok) {
+            setBanner({ kind: "err", text: res.data?.error || "切换语音识别服务失败" });
+            return;
+          }
+          await reloadState();
+          setBanner({
+            kind: "ok",
+            text: mode === "custom"
+              ? "已启用并切换至自定义本地 STT 服务。"
+              : "已恢复官方默认语音识别服务。",
+          });
+        } catch (err) {
+          setBanner({ kind: "err", text: String(err?.message || err) });
+        } finally {
+          setBusy(false);
+        }
+      };
+
       const handleSaveLimits = async () => {
         setBusy(true);
         setBanner(null);
@@ -1079,6 +1123,7 @@ window.__ModuleLoader__.load({
       const renderSttTab = () => {
         const providers = Array.isArray(sttStatus.providers) ? sttStatus.providers : [];
         const selection = sttStatus.selection || {};
+        const customStt = draft?.stt?.custom || {};
         const allLanguages = Array.from(
           new Set(["auto", "zh", "en", "yue", "ja", "ko", ...providers.flatMap((p) => p.languages || [])]),
         );
@@ -1092,11 +1137,20 @@ window.__ModuleLoader__.load({
             h(
               "div",
               { className: "dsh-vs-card-head" },
-              h("h3", { className: "dsh-vs-card-title" }, "官方语音转文字状态"),
+              h(
+                "div",
+                null,
+                h("h3", { className: "dsh-vs-card-title" }, "官方语音转文字状态"),
+                h(
+                  "p",
+                  { className: "dsh-vs-card-desc" },
+                  `当前识别服务：${selection.providerId || "未检测到"}${selection.mode === "auto" ? "（官方默认）" : ""}`,
+                ),
+              ),
               h(
                 "span",
                 { className: "dsh-vs-badge " + (sttStatus.servicePresent ? "is-ok" : "is-warn") },
-                sttStatus.servicePresent ? "已连接" : "未检测到",
+                sttStatus.servicePresent ? (sttStatus.isCustomSelected ? "使用自定义 STT" : "使用官方服务") : "未检测到",
               ),
             ),
             providers.map((p) =>
@@ -1107,8 +1161,8 @@ window.__ModuleLoader__.load({
                   "div",
                   { className: "dsh-vs-row" },
                   h("strong", { style: { fontSize: "13px" } }, p.name || p.id),
-                  h("span", { className: "dsh-vs-badge" }, p.location === "host-local" ? "本地" : "云端"),
-                  selection.providerId === p.id && h("span", { className: "dsh-vs-badge is-ok" }, "默认"),
+                  h("span", { className: "dsh-vs-badge" }, p.isCustom ? "自定义" : (p.location === "host-local" ? "官方本地" : "官方云端")),
+                  selection.providerId === p.id && h("span", { className: "dsh-vs-badge is-ok" }, "当前默认"),
                 ),
                 selection.providerId !== p.id &&
                   h(
@@ -1138,6 +1192,146 @@ window.__ModuleLoader__.load({
                   ),
                 ),
               ),
+          ),
+          h(
+            "div",
+            { className: "dsh-vs-card" },
+            h(
+              "div",
+              { className: "dsh-vs-card-head" },
+              h(
+                "div",
+                null,
+                h("h3", { className: "dsh-vs-card-title" }, "自定义 STT 接口（本地 / 兼容 OpenAI）"),
+                h(
+                  "p",
+                  { className: "dsh-vs-card-desc" },
+                  "填写请求链接与请求参数 JSON，也可随时切换回官方默认识别服务。",
+                ),
+              ),
+              h(
+                "span",
+                { className: "dsh-vs-badge " + (sttStatus.isCustomSelected ? "is-ok" : "is-warn") },
+                sttStatus.isCustomSelected ? "已接管识别" : (customStt.enabled ? "已登记未选用" : "未启用"),
+              ),
+            ),
+            h(
+              "div",
+              { className: "dsh-vs-row" },
+              h(
+                "button",
+                { type: "button", className: "dsh-vs-btn dsh-vs-btn-sm dsh-vs-btn-primary", disabled: busy || !sttStatus.servicePresent, onClick: () => void handleSttTakeover("custom") },
+                "启用自定义 STT",
+              ),
+              h(
+                "button",
+                { type: "button", className: "dsh-vs-btn dsh-vs-btn-sm", disabled: busy || !sttStatus.servicePresent, onClick: () => void handleSttTakeover("official") },
+                "恢复官方默认",
+              ),
+            ),
+            h(
+              "label",
+              { className: "dsh-vs-switch" },
+              h("input", {
+                type: "checkbox",
+                checked: Boolean(customStt.enabled),
+                onChange: (e) => updateSttCustom({ enabled: e.target.checked }),
+              }),
+              "向官方语音转文字服务注册此自定义 STT Provider",
+            ),
+            h(
+              "div",
+              { className: "dsh-vs-field" },
+              h("label", { className: "dsh-vs-label" }, "请求链接 (POST)"),
+              h("input", {
+                type: "text",
+                className: "dsh-vs-input dsh-vs-mono",
+                value: customStt.endpointUrl || "",
+                placeholder: "http://127.0.0.1:8080/v1/audio/transcriptions",
+                onChange: (e) => updateSttCustom({ endpointUrl: e.target.value }),
+              }),
+            ),
+            h(
+              "div",
+              { className: "dsh-vs-field" },
+              h("label", { className: "dsh-vs-label" }, "请求参数 / 命令 JSON（默认按 OpenAI multipart 上传 WAV；包含 {{audio_base64}} 时自动改用 JSON POST；可选 {{language}}）"),
+              h("textarea", {
+                className: "dsh-vs-textarea",
+                value: customStt.requestBodyJson || "",
+                onChange: (e) => updateSttCustom({ requestBodyJson: e.target.value }),
+              }),
+            ),
+            h(
+              "details",
+              { className: "dsh-vs-details" },
+              h("summary", null, "高级参数（显示名称 / 请求头 / 字段名 / 返回文本路径 / 超时）"),
+              h(
+                "div",
+                { style: { display: "flex", flexDirection: "column", gap: "10px" } },
+                h(
+                  "div",
+                  { className: "dsh-vs-grid" },
+                  h(
+                    "div",
+                    { className: "dsh-vs-field" },
+                    h("label", { className: "dsh-vs-label" }, "显示名称"),
+                    h("input", {
+                      type: "text",
+                      className: "dsh-vs-input",
+                      value: customStt.displayName || "",
+                      onChange: (e) => updateSttCustom({ displayName: e.target.value }),
+                    }),
+                  ),
+                  h(
+                    "div",
+                    { className: "dsh-vs-field" },
+                    h("label", { className: "dsh-vs-label" }, "音频表单字段名"),
+                    h("input", {
+                      type: "text",
+                      className: "dsh-vs-input dsh-vs-mono",
+                      value: customStt.fileField || "file",
+                      onChange: (e) => updateSttCustom({ fileField: e.target.value }),
+                    }),
+                  ),
+                  h(
+                    "div",
+                    { className: "dsh-vs-field" },
+                    h("label", { className: "dsh-vs-label" }, "返回文本 JSON 路径"),
+                    h("input", {
+                      type: "text",
+                      className: "dsh-vs-input dsh-vs-mono",
+                      value: customStt.textPath || "text",
+                      placeholder: "text",
+                      onChange: (e) => updateSttCustom({ textPath: e.target.value }),
+                    }),
+                  ),
+                ),
+                h(
+                  "div",
+                  { className: "dsh-vs-field" },
+                  h("label", { className: "dsh-vs-label" }, "请求头 JSON"),
+                  h("textarea", {
+                    className: "dsh-vs-textarea",
+                    style: { minHeight: "56px" },
+                    value: customStt.headersJson || "",
+                    onChange: (e) => updateSttCustom({ headersJson: e.target.value }),
+                  }),
+                ),
+                h(
+                  "div",
+                  { className: "dsh-vs-field", style: { maxWidth: "240px" } },
+                  h("label", { className: "dsh-vs-label" }, "请求超时 (ms)"),
+                  h("input", {
+                    type: "number",
+                    min: 3000,
+                    max: 300000,
+                    className: "dsh-vs-input",
+                    value: customStt.timeoutMs || 60000,
+                    onChange: (e) => updateSttCustom({ timeoutMs: Number(e.target.value) }),
+                  }),
+                ),
+              ),
+            ),
           ),
           h(
             "div",
@@ -1543,7 +1737,7 @@ window.__ModuleLoader__.load({
                 checked: Boolean(autoSpeak.enabled),
                 onChange: (e) => updateTtsSub("autoSpeak", { enabled: e.target.checked }),
               }),
-              "开启 AI 标签自动朗读（开启后仅出现在预设的「非官方插件」列表中，不向全局或子 Agent 暴露）",
+              "AI 标签自动朗读（默认开启登记，仅在预设的「非官方插件」中勾选后生效，绝不向全局或子 Agent 暴露）",
             ),
             autoSpeak.enabled && !(Array.isArray(asStatus.mountedPresets) && asStatus.mountedPresets.length > 0) &&
               h(
@@ -1648,7 +1842,7 @@ window.__ModuleLoader__.load({
             h("button", { type: "button", className: "dsh-vs-tab" + (tab === "stt" ? " is-active" : ""), onClick: () => setTab("stt") }, "语音转文字扩展"),
             h("button", { type: "button", className: "dsh-vs-tab" + (tab === "tts" ? " is-active" : ""), onClick: () => setTab("tts") }, "本地 TTS"),
           ),
-          h("span", { className: "dsh-vs-hint dsh-vs-mono" }, `v${data?.build || "0.5.0"}`),
+          h("span", { className: "dsh-vs-hint dsh-vs-mono" }, `v${data?.build || "0.6.0"}`),
         ),
         tab === "shortcuts" ? renderShortcutsTab() : tab === "stt" ? renderSttTab() : renderTtsTab(),
         h(

@@ -58,6 +58,7 @@ const requiredFiles = [
   "package/lib/autospeak-hub.js",
   "package/lib/autospeak-plugin.js",
   "package/lib/tag-autospeak.js",
+  "package/lib/stt-engines.js",
   "package/lib/stt-bridge.js",
   "package/locale/zh.json",
   "package/locale/en.json",

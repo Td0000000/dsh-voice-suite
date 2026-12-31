@@ -49,7 +49,7 @@ function loadClientModule() {
       status: 200,
       json: async () => ({
         ok: true,
-        build: "0.5.0",
+        build: "0.6.0",
         config: {
           shortcuts: {
             voiceInput: {
@@ -310,6 +310,7 @@ test("plugin metadata, detail docs, SVGs, and READMEs follow DSH publishing stan
   assert.equal(pkg.exports?.["./autospeak-plugin"], "./lib/autospeak-plugin.js");
   assert.ok(pkg.files.includes("docs"));
   assert.ok(pkg.files.includes("assets"));
+  assert.match(fs.readFileSync(path.join(root, "client.js"), "utf8"), /自定义 STT 接口/);
 
   for (const text of [pkg.description, zhLocale.meta.description, enLocale.meta.description, readmeZh, readmeEn]) {
     assert.doesNotMatch(text, /预设编辑|Preset Editor/i);

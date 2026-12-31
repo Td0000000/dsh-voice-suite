@@ -156,7 +156,7 @@ test("extractTaggedSpeech handles XML tags, fenced blocks, and ignores unrelated
 
 test("tag-autospeak never exposes globally; registers in dsh.presetPlugins and isolates presets & subagents", async () => {
   const cacheDir = fs.mkdtempSync(path.join(os.tmpdir(), "dsh-vs-as-cache-"));
-  let config = mergeConfig(defaultConfig(), { tts: { cache: { enabled: true, dir: cacheDir } } });
+  let config = mergeConfig(defaultConfig(), { tts: { cache: { enabled: true, dir: cacheDir }, autoSpeak: { enabled: false } } });
   let globalPromptRegistered = 0;
   let globalSessionListenerRegistered = 0;
 
@@ -482,7 +482,7 @@ test("tts-bridge registers, switches provider, configures voice, edits pacing, a
     );
     assert.equal(status, 200);
     const parsed = JSON.parse(body);
-    assert.equal(parsed.build, "0.5.0");
+    assert.equal(parsed.build, "0.6.0");
     assert.equal(parsed.config.tts.sampleRate, 44100);
     assert.ok(parsed.cacheStatus);
     assert.equal(registeredProvider.info.audio.sampleRate, 44100);
