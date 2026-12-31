@@ -156,7 +156,7 @@ test("extractTaggedSpeech handles XML tags, fenced blocks, and ignores unrelated
 
 test("tag-autospeak never exposes globally; registers in dsh.presetPlugins and isolates presets & subagents", async () => {
   const cacheDir = fs.mkdtempSync(path.join(os.tmpdir(), "dsh-vs-as-cache-"));
-  let config = mergeConfig(defaultConfig(), { tts: { cache: { enabled: true, dir: cacheDir }, autoSpeak: { enabled: false } } });
+  let config = mergeConfig(defaultConfig(), { tts: { cache: { enabled: true, dir: cacheDir } } });
   let globalPromptRegistered = 0;
   let globalSessionListenerRegistered = 0;
 
@@ -202,11 +202,15 @@ test("tag-autospeak never exposes globally; registers in dsh.presetPlugins and i
     const autoSpeak = createTagAutoSpeak(hostCtx, { getConfig: () => config, lifecycle: fakeLifecycle });
     const registry = getPresetPluginRegistry();
 
-    // Disabled by default: zero global hooks, not registered as preset plugin
+    // Always registered in dsh.presetPlugins with ZERO global hooks (no redundant global toggle)
     assert.equal(globalPromptRegistered, 0);
     assert.equal(globalSessionListenerRegistered, 0);
-    assert.equal(registry.entries.has(AUTO_SPEAK_PLUGIN_ID), false);
-    assert.equal(autoSpeak.getStatus().presetPluginRegistered, false);
+    assert.equal(globalThis[PRESET_PLUGINS_SYMBOL].entries.has(AUTO_SPEAK_PLUGIN_ID), true);
+    assert.equal(autoSpeak.getStatus().presetPluginRegistered, true);
+    const desc = registry.entries.get(AUTO_SPEAK_PLUGIN_ID);
+    assert.equal(desc.category, "非官方插件");
+    assert.equal(desc.subagentCompatible, false);
+    assert.match(buildAutoSpeakPrompt(config), /<tts>/);
 
     const sseWrites = [];
     const mockRes = {
@@ -220,18 +224,13 @@ test("tag-autospeak never exposes globally; registers in dsh.presetPlugins and i
     const mockReq = { once() {} };
     autoSpeak.attachSse(mockReq, mockRes);
 
-    // Enable: still ZERO global exposure, registers in Symbol.for("dsh.presetPlugins")
+    // Confirm sync stays idempotent with zero global exposure
     config = mergeConfig(config, {
-      tts: { autoSpeak: { enabled: true, tagName: "tts" } },
+      tts: { autoSpeak: { tagName: "tts" } },
     });
     autoSpeak.sync();
     assert.equal(globalPromptRegistered, 0);
     assert.equal(globalSessionListenerRegistered, 0);
-    assert.equal(globalThis[PRESET_PLUGINS_SYMBOL].entries.has(AUTO_SPEAK_PLUGIN_ID), true);
-    const desc = registry.entries.get(AUTO_SPEAK_PLUGIN_ID);
-    assert.equal(desc.category, "非官方插件");
-    assert.equal(desc.subagentCompatible, false);
-    assert.match(buildAutoSpeakPrompt(config), /<tts>/);
 
     // Mount standalone autospeak-plugin strictly inside preset "main-preset"
     let scopedPromptDef = null;
@@ -350,11 +349,10 @@ test("tag-autospeak never exposes globally; registers in dsh.presetPlugins and i
     assert.equal(segHit.cached, true);
     assert.equal(leaseCount, 1);
 
-    // Disable: unregisters from dsh.presetPlugins and prompt returns ""
-    config = mergeConfig(config, { tts: { autoSpeak: { enabled: false } } });
-    autoSpeak.sync();
+    // Clean teardown unregisters from dsh.presetPlugins
+    for (const c of presetCleanups.splice(0)) c();
+    for (const c of cleanups.splice(0)) c();
     assert.equal(registry.entries.has(AUTO_SPEAK_PLUGIN_ID), false);
-    assert.equal(scopedPromptDef.text({ agent: mainAgent }), "");
   } finally {
     for (const c of presetCleanups) c();
     for (const c of cleanups) c();
@@ -482,7 +480,7 @@ test("tts-bridge registers, switches provider, configures voice, edits pacing, a
     );
     assert.equal(status, 200);
     const parsed = JSON.parse(body);
-    assert.equal(parsed.build, "0.6.1");
+    assert.equal(parsed.build, "0.6.2");
     assert.equal(parsed.config.tts.sampleRate, 44100);
     assert.ok(parsed.cacheStatus);
     assert.equal(registeredProvider.info.audio.sampleRate, 44100);

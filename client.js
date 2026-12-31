@@ -863,14 +863,11 @@ window.__ModuleLoader__.load({
         try {
           const ok = await saveConfigPatch({ tts: { autoSpeak: draft.tts.autoSpeak } });
           if (ok) {
-            const on = Boolean(draft.tts.autoSpeak?.enabled);
             setBanner({
               kind: "ok",
-              text: on
-                ? `已开启 AI 标签自动朗读（<${draft.tts.autoSpeak.tagName || "tts"}>）。`
-                : "已关闭 AI 标签自动朗读（零 Token 开销）。",
+              text: `已保存标签朗读设置（<${draft.tts.autoSpeak?.tagName || "tts"}>）。`,
             });
-            showToast(on ? "已开启标签自动朗读" : "已关闭标签自动朗读");
+            showToast("已保存标签朗读设置");
           }
         } catch (err) {
           setBanner({ kind: "err", text: String(err?.message || err) });
@@ -1033,7 +1030,9 @@ window.__ModuleLoader__.load({
       const tts = draft.tts;
       const lc = tts.lifecycle || {};
       const cache = tts.cache || { enabled: true, dir: "" };
-      const autoSpeak = tts.autoSpeak || { enabled: false, tagName: "tts", autoPlay: true, hideFenceInChat: true, prompt: "" };
+      const autoSpeak = tts.autoSpeak || { tagName: "tts", autoPlay: true, hideFenceInChat: true, prompt: "" };
+      const mountedPresets = Array.isArray(asStatus.mountedPresets) ? asStatus.mountedPresets : [];
+      const mountedCount = mountedPresets.length;
 
       const lifecycleLabel = lcStatus.state === "running"
         ? "运行中"
@@ -1816,7 +1815,7 @@ window.__ModuleLoader__.load({
             ),
           ),
 
-          // Card 4: Opt-in Preset-Scoped Tag-Based Auto-Speak (NO global exposure, NO tool calling)
+          // Card 4: Preset-Scoped Tag-Based Auto-Speak (always listed under 非官方插件; checking it in a preset activates it)
           h(
             "div",
             { className: "dsh-vs-card" },
@@ -1830,30 +1829,20 @@ window.__ModuleLoader__.load({
                 h(
                   "p",
                   { className: "dsh-vs-card-desc" },
-                  `预设隔离模式（绝不暴露全局/子 Agent）· 非官方插件列表：${asStatus.presetPluginRegistered ? "已登记" : "未登记"} · 已挂载预设：${Array.isArray(asStatus.mountedPresets) && asStatus.mountedPresets.length > 0 ? asStatus.mountedPresets.join(", ") : "无"}`,
+                  `预设隔离模式（绝不暴露全局/子 Agent）· 已挂载预设：${mountedCount > 0 ? mountedPresets.join(", ") : "无（在预设的「非官方插件」中勾选即生效）"}`,
                 ),
               ),
               h(
                 "span",
-                { className: "dsh-vs-badge " + (autoSpeak.enabled ? "is-ok" : "is-warn") },
-                autoSpeak.enabled ? "已开启" : "已关闭",
+                { className: "dsh-vs-badge " + (mountedCount > 0 ? "is-ok" : "is-warn") },
+                mountedCount > 0 ? `已挂载 ${mountedCount} 个预设` : "待预设勾选",
               ),
             ),
-            h(
-              "label",
-              { className: "dsh-vs-switch" },
-              h("input", {
-                type: "checkbox",
-                checked: Boolean(autoSpeak.enabled),
-                onChange: (e) => updateTtsSub("autoSpeak", { enabled: e.target.checked }),
-              }),
-              "AI 标签自动朗读（默认开启登记，仅在预设的「非官方插件」中勾选后生效，绝不向全局或子 Agent 暴露）",
-            ),
-            autoSpeak.enabled && !(Array.isArray(asStatus.mountedPresets) && asStatus.mountedPresets.length > 0) &&
+            mountedCount === 0 &&
               h(
                 "div",
                 { className: "dsh-vs-banner" },
-                "已开启隔离模式：请前往兼容的自定义预设管理工具 →「AI 工具」→「非官方插件」勾选「AI 标签自动朗读（语音增强）」（或在自定义预设 plugins 中添加 dsh-voice-suite/autospeak-plugin），仅该预设的主对话会生效，子 Agent 不受影响。",
+                "无需全局开关：请前往兼容的自定义预设管理工具 →「AI 工具」→「非官方插件」勾选「AI 标签自动朗读（语音增强）」（或在自定义预设 plugins 中添加 dsh-voice-suite/autospeak-plugin），勾选后仅该预设的主对话生效，子 Agent 不受影响。",
               ),
             h(
               "div",
@@ -1952,7 +1941,7 @@ window.__ModuleLoader__.load({
             h("button", { type: "button", className: "dsh-vs-tab" + (tab === "stt" ? " is-active" : ""), onClick: () => setTab("stt") }, "语音转文字扩展"),
             h("button", { type: "button", className: "dsh-vs-tab" + (tab === "tts" ? " is-active" : ""), onClick: () => setTab("tts") }, "本地 TTS"),
           ),
-          h("span", { className: "dsh-vs-hint dsh-vs-mono" }, `v${data?.build || "0.6.1"}`),
+          h("span", { className: "dsh-vs-hint dsh-vs-mono" }, `v${data?.build || "0.6.2"}`),
         ),
         tab === "shortcuts" ? renderShortcutsTab() : tab === "stt" ? renderSttTab() : renderTtsTab(),
         h(

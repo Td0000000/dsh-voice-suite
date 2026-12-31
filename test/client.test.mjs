@@ -49,7 +49,7 @@ function loadClientModule() {
       status: 200,
       json: async () => ({
         ok: true,
-        build: "0.6.1",
+        build: "0.6.2",
         config: {
           shortcuts: {
             voiceInput: {
@@ -66,7 +66,7 @@ function loadClientModule() {
           tts: {
             voices: ["zh", "en_us"],
             lifecycle: { mode: "on-demand", idleReleaseSeconds: 60 },
-            autoSpeak: { enabled: false, tagName: "tts", autoPlay: true, hideFenceInChat: true, prompt: "" },
+            autoSpeak: { tagName: "tts", autoPlay: true, hideFenceInChat: true, prompt: "" },
           },
         },
         ttsStatus: {},
@@ -311,6 +311,7 @@ test("plugin metadata, detail docs, SVGs, and READMEs follow DSH publishing stan
   assert.ok(pkg.files.includes("docs"));
   assert.ok(pkg.files.includes("assets"));
   assert.match(fs.readFileSync(path.join(root, "client.js"), "utf8"), /自定义 STT 接口/);
+  assert.doesNotMatch(fs.readFileSync(path.join(root, "client.js"), "utf8"), /autoSpeak\.enabled/);
 
   for (const text of [pkg.description, zhLocale.meta.description, enLocale.meta.description, readmeZh, readmeEn]) {
     assert.doesNotMatch(text, /预设编辑|Preset Editor/i);

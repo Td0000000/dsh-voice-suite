@@ -6,7 +6,7 @@
 
 [简体中文](README.md) · **English** · [Changelog](CHANGELOG.md) · [Releases](https://github.com/Td0000000/dsh-voice-suite/releases) · [MIT License](LICENSE)
 
-[![Version](https://img.shields.io/badge/version-v0.6.1-2563eb.svg)](https://github.com/Td0000000/dsh-voice-suite/releases/tag/v0.6.1)
+[![Version](https://img.shields.io/badge/version-v0.6.2-2563eb.svg)](https://github.com/Td0000000/dsh-voice-suite/releases/tag/v0.6.2)
 [![DSH Support](https://img.shields.io/badge/DSH-0.4.0--alpha.1%2B-0f766e.svg)](#host-compatibility)
 [![License: MIT](https://img.shields.io/badge/license-MIT-4f7cff.svg)](LICENSE)
 [![DSH Web Plugin](https://img.shields.io/badge/DSH-Official%20Standard%20Plugin-8a5cff.svg)](#installation)
@@ -71,7 +71,7 @@ This plugin does not ship speech models or weights. It **explicitly depends on a
 
 ### 6. Strictly Preset-Scoped AI Tag Auto-Speak (Never Global, Never Subagents)
 - **Zero global exposure**: even when enabled in **Settings → Voice suite**, this plugin **never registers a global system prompt section and never listens globally to session events**.
-- **Per-preset opt-in under Non-official plugins**: when enabled, registers **AI tag auto-speak (Voice suite)** in the open `Symbol.for("dsh.presetPlugins")` registry so compatible preset managers list it under **Non-official plugins (`非官方插件`)**. Only main conversations belonging to presets that explicitly check it receive `<tts>` instructions and playback.
+- **Per-preset opt-in under Non-official plugins**: always registered in the open `Symbol.for("dsh.presetPlugins")` registry as **AI tag auto-speak (Voice suite)** with **no separate global toggle**. Checking it in a preset directly activates `<tts>` instructions and playback for that preset's main conversation.
 - **Strict subagent isolation**: delegated subagents (`origin === "subagent"` or `parentSession` set) and `subagentOnly` presets never receive `<tts>` instructions and never trigger speech playback, even if they inherit the same preset.
 - **Manual mounting supported**: can also be added directly to any custom DSH preset's `plugins` list as `dsh-voice-suite/autospeak-plugin` with `config: { presetId: "<your-preset-id>" }`.
 - **Concise prompt & replay chips**: instructs AI for 1–3 concise spoken sentences covering key points only; folds ```` ```tts ```` fences into replay chips and shows a floating **Stop / Release** pill during playback.
@@ -84,7 +84,7 @@ This plugin does not ship speech models or weights. It **explicitly depends on a
 | :--- | :--- | :--- | :--- |
 | **DeepSeek cloud synthesis** (`text-to-speech-deepseek`) | Official Read aloud | On (official) | **Turn OFF for local TTS** to avoid cloud requests & billing |
 | **Local TTS takeover** | `dsh-voice-suite` | On | Local endpoint only; zero requests on cache hits |
-| **AI tag auto-speak** | `dsh-voice-suite/autospeak-plugin` | **On (registry)** | **Never global**; takes effect only when explicitly checked under Non-official plugins inside a main preset (zero tokens for subagents) |
+| **AI tag auto-speak** | `dsh-voice-suite/autospeak-plugin` | **Per-preset** | **No global toggle, never global**; takes effect strictly when checked under Non-official plugins inside a main preset (zero tokens for subagents) |
 | **Voice input shortcuts** | `dsh-voice-suite` | On | Triggers official microphone button inside DSH window only |
 
 ---
@@ -95,8 +95,8 @@ After installing, restart or reload DeepSeek Harness and open **Settings → Voi
 
 ### Option 1: Ask Your DSH Agent
 ```text
-Please install Td0000000/dsh-voice-suite (v0.6.1) into my current DSH profile
-using github:Td0000000/dsh-voice-suite (or dsh-voice-suite-0.6.1.tgz from the Release),
+Please install Td0000000/dsh-voice-suite (v0.6.2) into my current DSH profile
+using github:Td0000000/dsh-voice-suite (or dsh-voice-suite-0.6.2.tgz from the Release),
 and let me know when application=applied so I can restart DeepSeek Harness.
 ```
 
@@ -106,11 +106,11 @@ and let me know when application=applied so I can restart DeepSeek Harness.
 dsh plugin --profile desktop add github:Td0000000/dsh-voice-suite
 
 # Or install the pre-packed tarball locally
-dsh plugin --profile desktop add "file:C:/path/to/dsh-voice-suite-0.6.1.tgz"
+dsh plugin --profile desktop add "file:C:/path/to/dsh-voice-suite-0.6.2.tgz"
 ```
 
 ### Option 3: Offline Bundle / GitHub Release (Official DSH Tarball Layout)
-Both the repository root and [GitHub Releases v0.6.1](https://github.com/Td0000000/dsh-voice-suite/releases/tag/v0.6.1) provide the verified npm-format tarball [dsh-voice-suite-0.6.1.tgz](dsh-voice-suite-0.6.1.tgz) (top-level `package/` with `package.json`, `cordis.patch.yml`, `locale/*.json`, `docs/DETAIL*.md`, `docs/preview.svg`, `assets/banner.svg`, `icon.svg`, `lib/*.js`, and `client.js`). Install via **Settings → Plugins → Add plugin** or `plugin_manager` (`install_bundle`).
+Both the repository root and [GitHub Releases v0.6.2](https://github.com/Td0000000/dsh-voice-suite/releases/tag/v0.6.2) provide the verified npm-format tarball [dsh-voice-suite-0.6.2.tgz](dsh-voice-suite-0.6.2.tgz) (top-level `package/` with `package.json`, `cordis.patch.yml`, `locale/*.json`, `docs/DETAIL*.md`, `docs/preview.svg`, `assets/banner.svg`, `icon.svg`, `lib/*.js`, and `client.js`). Install via **Settings → Plugins → Add plugin** or `plugin_manager` (`install_bundle`).
 
 ---
 
@@ -118,7 +118,8 @@ Both the repository root and [GitHub Releases v0.6.1](https://github.com/Td00000
 
 | Plugin Version | `engines.dsh` | `@deepseek-ai/cordis` | Verified Target |
 | :--- | :--- | :--- | :--- |
-| **`0.6.1`** (current) | `^0.4.0-alpha.1` | `^4.1.0 \|\| ^4.2.0-alpha.3 \|\| ^4.3.0-alpha.1` | DSH `0.4.1-alpha.1` (Cordis `4.3.1-alpha.1`) |
+| **`0.6.2`** (current) | `^0.4.0-alpha.1` | `^4.1.0 \|\| ^4.2.0-alpha.3 \|\| ^4.3.0-alpha.1` | DSH `0.4.1-alpha.1` (Cordis `4.3.1-alpha.1`) |
+| `0.6.1` | `^0.4.0-alpha.1` | `^4.1.0 \|\| ^4.2.0-alpha.3 \|\| ^4.3.0-alpha.1` | DSH `0.4.1-alpha.1` (Cordis `4.3.1-alpha.1`) |
 | `0.6.0` | `^0.4.0-alpha.1` | `^4.1.0 \|\| ^4.2.0-alpha.3 \|\| ^4.3.0-alpha.1` | DSH `0.4.1-alpha.1` (Cordis `4.3.1-alpha.1`) |
 | `0.5.0` | `^0.4.0-alpha.1` | `^4.1.0 \|\| ^4.2.0-alpha.3 \|\| ^4.3.0-alpha.1` | DSH `0.4.1-alpha.1` (Cordis `4.3.1-alpha.1`) |
 | `0.4.1` | `^0.4.0-alpha.1` | `^4.1.0 \|\| ^4.2.0-alpha.3 \|\| ^4.3.0-alpha.1` | DSH `0.4.1-alpha.1` (Cordis `4.3.1-alpha.1`) |

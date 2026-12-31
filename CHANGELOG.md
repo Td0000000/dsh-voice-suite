@@ -2,6 +2,11 @@
 
 All notable changes to `dsh-voice-suite` are documented in this file.
 
+## [0.6.2] - 2027-01-01
+
+### Changed
+- Removed the redundant global `autoSpeak.enabled` toggle. Because AI tag auto-speak is packaged as a standalone preset-scoped plugin (`dsh-voice-suite/autospeak-plugin`), it is now always listed under **「非官方插件」** and checking it inside a preset immediately activates tag prompt injection and playback for that preset's main conversation (still strictly isolated from global presets and subagents).
+
 ## [0.6.1] - 2026-12-31
 
 ### Added

@@ -18,7 +18,7 @@ import {
   saveConfig,
 } from "../lib/config.js";
 
-test("defaultConfig returns v3 schema with autoSpeak enabled (preset-only), cache enabled, and custom STT defaults", () => {
+test("defaultConfig returns v3 schema with preset-only autoSpeak (no global toggle), cache enabled, and custom STT defaults", () => {
   const cfg = defaultConfig();
   assert.equal(cfg.version, 3);
   assert.equal(cfg.shortcuts.voiceInput.enabled, true);
@@ -35,7 +35,7 @@ test("defaultConfig returns v3 schema with autoSpeak enabled (preset-only), cach
   assert.equal(cfg.tts.lifecycle.mode, "on-demand");
   assert.equal(cfg.tts.lifecycle.startCommand, "");
   assert.equal(cfg.tts.lifecycle.idleReleaseSeconds, 60);
-  assert.equal(cfg.tts.autoSpeak.enabled, true);
+  assert.equal("enabled" in cfg.tts.autoSpeak, false);
   assert.equal(cfg.tts.autoSpeak.tagName, "tts");
   assert.equal(cfg.tts.autoSpeak.prompt, DEFAULT_AUTO_SPEAK_PROMPT);
   assert.match(DEFAULT_AUTO_SPEAK_PROMPT, /<\{\{tag\}\}>/);
@@ -106,13 +106,13 @@ test("saveConfig and loadConfig persist v3 config atomically", () => {
     const updated = mergeConfig(defaultConfig(), {
       tts: {
         lifecycle: { mode: "on-demand", idleReleaseSeconds: 0 },
-        autoSpeak: { enabled: true, tagName: "speak", autoPlay: true },
+        autoSpeak: { tagName: "speak", autoPlay: true },
       },
     });
     saveConfig(updated, file);
     const loaded = loadConfig(file);
     assert.equal(loaded.tts.lifecycle.idleReleaseSeconds, 0);
-    assert.equal(loaded.tts.autoSpeak.enabled, true);
+    assert.equal("enabled" in loaded.tts.autoSpeak, false);
     assert.equal(loaded.tts.autoSpeak.tagName, "speak");
   } finally {
     fs.rmSync(dir, { recursive: true, force: true });
