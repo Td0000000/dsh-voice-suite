@@ -55,6 +55,8 @@ const requiredFiles = [
   "package/lib/tts-engines.js",
   "package/lib/tts-bridge.js",
   "package/lib/tts-lifecycle.js",
+  "package/lib/autospeak-hub.js",
+  "package/lib/autospeak-plugin.js",
   "package/lib/tag-autospeak.js",
   "package/lib/stt-bridge.js",
   "package/locale/zh.json",

@@ -49,7 +49,7 @@ function loadClientModule() {
       status: 200,
       json: async () => ({
         ok: true,
-        build: "0.4.1",
+        build: "0.5.0",
         config: {
           shortcuts: {
             voiceInput: {
@@ -307,6 +307,7 @@ test("plugin metadata, detail docs, SVGs, and READMEs follow DSH publishing stan
 
   assert.equal(pkg.dsh?.manifestVersion, 1);
   assert.ok(pkg.dsh?.bundle?.patch);
+  assert.equal(pkg.exports?.["./autospeak-plugin"], "./lib/autospeak-plugin.js");
   assert.ok(pkg.files.includes("docs"));
   assert.ok(pkg.files.includes("assets"));
 

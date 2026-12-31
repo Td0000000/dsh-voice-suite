@@ -2,6 +2,15 @@
 
 All notable changes to `dsh-voice-suite` are documented in this file.
 
+## [0.5.0] - 2026-12-31
+
+### Changed (Breaking Isolation Improvement)
+- **Strict preset-only isolation for AI tag auto-speak**: removed global `systemPrompt.section()` injection and global `session/event` listening from `lib/tag-autospeak.js`. Even when enabled in Settings, tag auto-speak is **never exposed globally** and **never affects subagents** (even subagents inheriting the same preset).
+- Added standalone preset-scoped plugin entry `dsh-voice-suite/autospeak-plugin` (`lib/autospeak-plugin.js`) and shared in-process hub (`lib/autospeak-hub.js`).
+- When enabled, registers `dsh-voice-suite-autospeak` in the open `Symbol.for("dsh.presetPlugins")` registry so preset editors list it under **「非官方插件」** for per-preset opt-in.
+- Updated Settings UI to show preset-isolation status and live mounted preset IDs.
+- Clarified in README and package/locale descriptions that `dsh-voice-suite` explicitly depends on and extends DSH's two official voice bundles (`@deepseek-ai/dsh-experimental-voice-input-bundle` and `@deepseek-ai/dsh-read-aloud-bundle`).
+
 ## [0.4.1] - 2026-12-31
 
 ### Changed

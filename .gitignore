@@ -1,5 +1,5 @@
 *.tgz
-!dsh-voice-suite-0.4.1.tgz
+!dsh-voice-suite-0.5.0.tgz
 node_modules/
 .DS_Store
 Thumbs.db

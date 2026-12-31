@@ -6,7 +6,7 @@
 
 **简体中文** · [English](README.en.md) · [更新日志](CHANGELOG.md) · [Releases](https://github.com/Td0000000/dsh-voice-suite/releases) · [MIT License](LICENSE)
 
-[![Version](https://img.shields.io/badge/version-v0.4.1-2563eb.svg)](https://github.com/Td0000000/dsh-voice-suite/releases/tag/v0.4.1)
+[![Version](https://img.shields.io/badge/version-v0.5.0-2563eb.svg)](https://github.com/Td0000000/dsh-voice-suite/releases/tag/v0.5.0)
 [![DSH Support](https://img.shields.io/badge/DSH-0.4.0--alpha.1%2B-0f766e.svg)](#宿主版本兼容)
 [![License: MIT](https://img.shields.io/badge/license-MIT-4f7cff.svg)](LICENSE)
 [![DSH Web Plugin](https://img.shields.io/badge/DSH-Official%20Standard%20Plugin-8a5cff.svg)](#安装方式)
@@ -17,11 +17,11 @@
 
 ---
 
-## 基于两个官方插件（必读）
+## 依赖并基于两个官方插件（必读）
 
-本插件本身不包含语音识别或语音合成模型权重，而是作为 **DSH 两个官方语音插件的增强与桥接套件** 工作：
+本插件本身不包含语音识别或语音合成模型权重，而是 **显式依赖 DSH 官方提供的两个语音插件，并作为它们的增强与拓展套件** 工作：
 
-| 官方插件（Bundle） | 官方包含的组件 | 本插件增强了什么 |
+| 依赖的官方插件（Bundle） | 官方包含的组件 | 本插件拓展了什么 |
 | :--- | :--- | :--- |
 | **语音输入（语音转文字）**<br>`@deepseek-ai/dsh-experimental-voice-input-bundle` | `语音识别`（`dsh-experimental-speech-to-text`）、`SenseVoice 本地识别`（`dsh-experimental-speech-to-text-sensevoice`）、`录音输入`（`dsh-experimental-client-ui-voice-input`）、`语音转写接口`（`dsh-experimental-api-speech-to-text`） | 绑定窗口内 **键盘 / 鼠标侧键快捷键**（点按切换或按住说话，阻止侧键前进/后退）；在设置页集中管理默认识别服务、识别语言以及最大录音时长/体积上限。 |
 | **语音朗读（文字转语音）**<br>`@deepseek-ai/dsh-read-aloud-bundle` | `语音合成`（`dsh-text-to-speech`）、`朗读服务`（`dsh-read-aloud`）、`朗读按钮`（`dsh-client-ui-read-aloud`）、`DeepSeek 云端合成`（`dsh-text-to-speech-deepseek`） | 向官方 `textToSpeech` 注册 **通用 HTTP JSON 本地 TTS Provider** 并一键接管官方朗读后端；提供 **按需启动与空闲释放显存/内存**、**本地 WAV 音频缓存** 与可选的 **AI 标签自动朗读**。 |
@@ -68,11 +68,12 @@
 - 相同接口、请求参数、采样率与文本再次朗读时 **直接复用本地缓存，不唤醒后台 TTS 服务**。
 - 提供 **打开目录** 和 **清理缓存** 按钮；清理操作 **仅删除本插件生成的 `dsh-tts-*.wav` 文件**，不会误删目录中的其他个人文件。
 
-### 6. AI 标签自动朗读（独立开关，默认关闭）
-- **无需工具调用**：避免要求大模型调用额外 Function Call，只需在回复末尾用 `<tts>...</tts>`（或 ```` ```tts ```` 代码块，标签名可自定义）包裹要播报的重点内容。
-- **关闭即零开销**：默认关闭；关闭时不注入任何系统提示词（零 Token 开销），也不监听和抓取消息标签。
-- **精简提示词**：内置默认提示词明确要求 AI 不要长篇大论或复述正文细节，仅用 1～3 句简短自然口语概括核心结论或重点。
-- **自动切片与折叠重播**：后端从完成的 `assistant/message` 事件提取标签文本（忽略无关代码块如 ```` ```xml ````）、按句长切片并通过 SSE 推送前端顺序播放；聊天中的 ```` ```tts ```` 代码块可折叠为重播按钮，播放时右下角显示浮窗支持一键「停止」与「释放」。
+### 6. AI 标签自动朗读（严格按预设隔离，绝不暴露全局或子 Agent）
+- **零全局暴露**：即使在「设置 → 语音增强」中开启了 AI 标签自动朗读开关，本插件也 **不会向全局系统提示词注入任何内容，也不会监听全局消息事件**。
+- **仅对勾选的预设主对话生效**：开启开关后，插件会向开放注册表 `Symbol.for("dsh.presetPlugins")` 登记 **「AI 标签自动朗读（语音增强）」**，并在兼容的自定义预设管理工具 **「AI 工具 → 非官方插件」** 中显示；**只有勾选了它的预设的主对话** 才会注入 `<tts>` 播报提示词并抓取结尾标签切片播报。
+- **子 Agent 严格隔离**：即使某个主预设勾选了该插件，由它拉起的子 Agent（`origin === "subagent"` 或存在 `parentSession`）也 **不会收到 `<tts>` 提示词，其输出也不会触发朗读**；标为仅子 Agent 的预设同样自动跳过。
+- **无需工具调用 & 手动挂载支持**：也可直接在任意自定义 DSH 预设的 `plugins` 列表中手动引入 `dsh-voice-suite/autospeak-plugin`（传入 `config: { presetId: "<你的预设ID>" }`）。
+- **精简提示词与折叠重播**：内置提示词要求 AI 不要长篇大论，仅用 1～3 句自然口语概括核心结论或重点；聊天中的 ```` ```tts ```` 代码块可折叠为重播按钮，播放时右下角浮窗支持一键「停止」与「释放」。
 
 ---
 
@@ -82,7 +83,7 @@
 | :--- | :--- | :--- | :--- |
 | **DeepSeek 云端合成**（`text-to-speech-deepseek`） | 官方「语音朗读」 | 官方默认开启 | **使用本地 TTS 时请手动关闭**，避免云端请求与按字符计费 |
 | **本地 TTS 接管** | 本插件（联动官方 `text-to-speech`） | 开启 | 仅请求你填写的本地 HTTP 地址；缓存命中时不发起请求 |
-| **AI 标签自动朗读** | 本插件 | **关闭** | 关闭时零提示词、零开销；开启后仅注入一小段精简系统提示词 |
+| **AI 标签自动朗读** | 本插件（`dsh-voice-suite/autospeak-plugin`） | **关闭** | **永不全局注入**；仅在勾选了该非官方插件的预设主对话中注入一小段精简提示词，子 Agent 零开销 |
 | **语音输入快捷键** | 本插件（联动官方 `voice-input`） | 开启 | 仅在当前 DSH 窗口触发官方麦克风录音按钮，无额外上传 |
 
 ---
@@ -96,8 +97,8 @@
 把下面这段话直接发给 DeepSeek Harness 里的 Agent：
 
 ```text
-请帮我把 Td0000000/dsh-voice-suite（v0.4.1）安装到当前 DSH profile：
-可使用 github:Td0000000/dsh-voice-suite 或下载 Release 中的 dsh-voice-suite-0.4.1.tgz 进行本地安装，
+请帮我把 Td0000000/dsh-voice-suite（v0.5.0）安装到当前 DSH profile：
+可使用 github:Td0000000/dsh-voice-suite 或下载 Release 中的 dsh-voice-suite-0.5.0.tgz 进行本地安装，
 看到 application=applied 后告诉我重启 DeepSeek Harness。
 ```
 
@@ -110,12 +111,12 @@
 dsh plugin --profile desktop add github:Td0000000/dsh-voice-suite
 
 # 或安装下载好的离线安装包
-dsh plugin --profile desktop add "file:C:/路径/dsh-voice-suite-0.4.1.tgz"
+dsh plugin --profile desktop add "file:C:/路径/dsh-voice-suite-0.5.0.tgz"
 ```
 
 ### 方式三：离线包 / GitHub Release 安装（DSH 标准 npm 包格式）
 
-仓库根目录与 [GitHub Releases v0.4.1](https://github.com/Td0000000/dsh-voice-suite/releases/tag/v0.4.1) 均提供结构自检通过的标准 npm 包 [dsh-voice-suite-0.4.1.tgz](dsh-voice-suite-0.4.1.tgz)（顶层为 `package/`，含完整 `package.json`、`cordis.patch.yml`、`locale/*.json`、`docs/DETAIL*.md`、`docs/preview.svg`、`assets/banner.svg`、`icon.svg`、`lib/*.js` 与 `client.js`），可通过 **设置 → 插件 → 添加插件** 或 DSH `plugin_manager`（`install_bundle`）直接安装。
+仓库根目录与 [GitHub Releases v0.5.0](https://github.com/Td0000000/dsh-voice-suite/releases/tag/v0.5.0) 均提供结构自检通过的标准 npm 包 [dsh-voice-suite-0.5.0.tgz](dsh-voice-suite-0.5.0.tgz)（顶层为 `package/`，含完整 `package.json`、`cordis.patch.yml`、`locale/*.json`、`docs/DETAIL*.md`、`docs/preview.svg`、`assets/banner.svg`、`icon.svg`、`lib/*.js` 与 `client.js`），可通过 **设置 → 插件 → 添加插件** 或 DSH `plugin_manager`（`install_bundle`）直接安装。
 
 ---
 
@@ -144,7 +145,8 @@ dsh plugin --profile desktop add "file:C:/路径/dsh-voice-suite-0.4.1.tgz"
 
 | 插件版本 | DSH `engines.dsh` 范围 | `@deepseek-ai/cordis` | 已验证版本 |
 | :--- | :--- | :--- | :--- |
-| **`0.4.1`**（当前） | `^0.4.0-alpha.1` | `^4.1.0 \|\| ^4.2.0-alpha.3 \|\| ^4.3.0-alpha.1` | DSH `0.4.1-alpha.1`（Cordis `4.3.1-alpha.1`） |
+| **`0.5.0`**（当前） | `^0.4.0-alpha.1` | `^4.1.0 \|\| ^4.2.0-alpha.3 \|\| ^4.3.0-alpha.1` | DSH `0.4.1-alpha.1`（Cordis `4.3.1-alpha.1`） |
+| `0.4.1` | `^0.4.0-alpha.1` | `^4.1.0 \|\| ^4.2.0-alpha.3 \|\| ^4.3.0-alpha.1` | DSH `0.4.1-alpha.1`（Cordis `4.3.1-alpha.1`） |
 | `0.4.0` | `^0.4.0-alpha.1` | `^4.1.0 \|\| ^4.2.0-alpha.3 \|\| ^4.3.0-alpha.1` | DSH `0.4.1-alpha.1` |
 | `0.3.x` | `^0.4.0-alpha.1` | `^4.1.0 \|\| ^4.2.0-alpha.3 \|\| ^4.3.0-alpha.1` | DSH `0.4.1-alpha.1` |
 

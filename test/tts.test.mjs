@@ -4,10 +4,16 @@ import http from "node:http";
 import os from "node:os";
 import path from "node:path";
 import test from "node:test";
+import {
+  PRESET_PLUGINS_SYMBOL,
+  getPresetPluginRegistry,
+} from "../lib/autospeak-hub.js";
+import { apply as applyAutoSpeakPlugin, isSubagentSession } from "../lib/autospeak-plugin.js";
 import { LOCAL_TTS_PROVIDER_ID, defaultConfig, mergeConfig, saveConfig, storePath } from "../lib/config.js";
 import { apply as applyHostPlugin } from "../lib/index.js";
 import { createSttBridge } from "../lib/stt-bridge.js";
 import {
+  AUTO_SPEAK_PLUGIN_ID,
   AUTO_SPEAK_PROMPT_SECTION,
   buildAutoSpeakPrompt,
   createTagAutoSpeak,
@@ -148,37 +154,26 @@ test("extractTaggedSpeech handles XML tags, fenced blocks, and ignores unrelated
   assert.ok(segs.every((s) => s.length <= 50));
 });
 
-test("tag-autospeak injects prompt ONLY when enabled, captures assistant/message, pushes SSE job, and reuses cache", async () => {
+test("tag-autospeak never exposes globally; registers in dsh.presetPlugins and isolates presets & subagents", async () => {
   const cacheDir = fs.mkdtempSync(path.join(os.tmpdir(), "dsh-vs-as-cache-"));
   let config = mergeConfig(defaultConfig(), { tts: { cache: { enabled: true, dir: cacheDir } } });
-  let promptRegistered = 0;
-  let promptDisposed = 0;
-  let lastSection = null;
-  let sessionListener = null;
+  let globalPromptRegistered = 0;
+  let globalSessionListenerRegistered = 0;
 
   const cleanups = [];
-  const ctx = {
+  const hostCtx = {
     inject(deps, cb) {
       if (deps[0] === "systemPrompt") {
-        cb({
-          systemPrompt: {
-            section(def) {
-              promptRegistered += 1;
-              lastSection = def;
-              return () => {
-                promptDisposed += 1;
-              };
-            },
-          },
-          effect: (fn) => cleanups.push(fn()),
-        });
+        globalPromptRegistered += 1;
+        cb({ systemPrompt: { section() { return () => {}; } }, effect() {} });
       }
     },
-    on(eventName, fn) {
-      if (eventName === "session/event") sessionListener = fn;
+    on(eventName) {
+      if (eventName === "session/event") globalSessionListenerRegistered += 1;
     },
     effect(fn) {
-      cleanups.push(fn());
+      const c = fn();
+      if (typeof c === "function") cleanups.push(c);
     },
   };
 
@@ -200,13 +195,19 @@ test("tag-autospeak injects prompt ONLY when enabled, captures assistant/message
   await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
   const { port } = server.address();
 
+  const presetCleanups = [];
   try {
     config.tts.endpointUrl = `http://127.0.0.1:${port}/speech`;
     config.tts.responseFormat = "pcm";
-    const autoSpeak = createTagAutoSpeak(ctx, { getConfig: () => config, lifecycle: fakeLifecycle });
+    const autoSpeak = createTagAutoSpeak(hostCtx, { getConfig: () => config, lifecycle: fakeLifecycle });
+    const registry = getPresetPluginRegistry();
 
-    // Disabled by default: zero prompt, ignored events
-    assert.equal(promptRegistered, 0);
+    // Disabled by default: zero global hooks, not registered as preset plugin
+    assert.equal(globalPromptRegistered, 0);
+    assert.equal(globalSessionListenerRegistered, 0);
+    assert.equal(registry.entries.has(AUTO_SPEAK_PLUGIN_ID), false);
+    assert.equal(autoSpeak.getStatus().presetPluginRegistered, false);
+
     const sseWrites = [];
     const mockRes = {
       writableEnded: false,
@@ -219,37 +220,119 @@ test("tag-autospeak injects prompt ONLY when enabled, captures assistant/message
     const mockReq = { once() {} };
     autoSpeak.attachSse(mockReq, mockRes);
 
-    sessionListener({ id: "s1" }, {
-      type: "assistant/message",
-      data: { message: { id: "m1", content: [{ type: "text", text: "<tts>不应触发</tts>" }] } },
-    });
-    assert.equal(sseWrites.filter((s) => s.startsWith("event: speak")).length, 0);
-
-    // Enable: registers prompt and captures tag
+    // Enable: still ZERO global exposure, registers in Symbol.for("dsh.presetPlugins")
     config = mergeConfig(config, {
       tts: { autoSpeak: { enabled: true, tagName: "tts" } },
     });
     autoSpeak.sync();
-    assert.equal(promptRegistered, 1);
-    assert.equal(lastSection.name, AUTO_SPEAK_PROMPT_SECTION);
-    assert.equal(lastSection.interpolate, false);
+    assert.equal(globalPromptRegistered, 0);
+    assert.equal(globalSessionListenerRegistered, 0);
+    assert.equal(globalThis[PRESET_PLUGINS_SYMBOL].entries.has(AUTO_SPEAK_PLUGIN_ID), true);
+    const desc = registry.entries.get(AUTO_SPEAK_PLUGIN_ID);
+    assert.equal(desc.category, "非官方插件");
+    assert.equal(desc.subagentCompatible, false);
     assert.match(buildAutoSpeakPrompt(config), /<tts>/);
 
-    sessionListener({ id: "s1" }, {
-      type: "assistant/message",
-      data: { message: { id: "m2", content: [{ type: "text", text: "好的。\n<tts>你好世界。测试第二句。</tts>" }] } },
-    });
+    // Mount standalone autospeak-plugin strictly inside preset "main-preset"
+    let scopedPromptDef = null;
+    let scopedSessionHandler = null;
+    const presetCtx = {
+      get(key) {
+        if (key === "agentPresets") {
+          return {
+            composedPreset: (c) => c?.presetId || "",
+            presetForSession: (s) => s?.header?.agentPreset || "",
+          };
+        }
+        return undefined;
+      },
+      inject(deps, cb) {
+        if (deps[0] === "systemPrompt") {
+          cb({
+            systemPrompt: {
+              section(def) {
+                scopedPromptDef = def;
+                return () => { scopedPromptDef = null; };
+              },
+            },
+            effect(fn) {
+              const c = fn();
+              if (typeof c === "function") presetCleanups.push(c);
+            },
+          });
+        }
+        if (deps[0] === "agents") {
+          cb({
+            agents: {
+              get: (id) => ({ ctx: { presetId: id === "s-main" ? "main-preset" : id === "s-sub" ? "main-preset" : "other-preset" } }),
+            },
+            get: (key) => presetCtx.get(key),
+            on(eventName, fn) {
+              if (eventName === "session/event") scopedSessionHandler = fn;
+            },
+          });
+        }
+      },
+      effect(fn) {
+        const c = fn();
+        if (typeof c === "function") presetCleanups.push(c);
+      },
+    };
+    applyAutoSpeakPlugin(presetCtx, { presetId: "main-preset" });
+    assert.ok(scopedPromptDef);
+    assert.equal(scopedPromptDef.name, AUTO_SPEAK_PROMPT_SECTION);
+    assert.equal(scopedPromptDef.interpolate, false);
+    assert.deepEqual(autoSpeak.getStatus().mountedPresets, ["main-preset"]);
+
+    // Prompt visibility checks: main session gets prompt, subagent session gets ""
+    const mainAgent = { session: { id: "s-main", header: { agentPreset: "main-preset" } } };
+    const subAgent = { session: { id: "s-sub", header: { origin: "subagent", parentSession: "s-main", agentPreset: "main-preset" } } };
+    assert.equal(isSubagentSession(subAgent.session), true);
+    assert.equal(isSubagentSession(mainAgent.session), false);
+    assert.match(scopedPromptDef.text({ agent: mainAgent }), /<tts>/);
+    assert.equal(scopedPromptDef.text({ agent: subAgent }), "");
+
+    // subagentOnly mount always returns ""
+    let subOnlyDef = null;
+    applyAutoSpeakPlugin({
+      inject(deps, cb) {
+        if (deps[0] === "systemPrompt") {
+          cb({ systemPrompt: { section(d) { subOnlyDef = d; return () => {}; } }, effect() {} });
+        }
+      },
+      effect() {},
+    }, { presetId: "sub-preset", subagentOnly: true, previewOnly: true });
+    assert.equal(subOnlyDef.text({ agent: mainAgent }), "");
+
+    // Events from other presets are ignored
+    scopedSessionHandler(
+      { id: "s-other", header: { agentPreset: "other-preset" } },
+      { type: "assistant/message", data: { message: { id: "m-other", content: [{ type: "text", text: "<tts>其他预设不应播报</tts>" }] } } },
+    );
+    // Events from subagents inheriting "main-preset" are ignored
+    scopedSessionHandler(
+      { id: "s-sub", header: { origin: "subagent", parentSession: "s-main", agentPreset: "main-preset" } },
+      { type: "assistant/message", data: { message: { id: "m-sub", content: [{ type: "text", text: "<tts>子代理不应播报</tts>" }] } } },
+    );
+    assert.equal(sseWrites.filter((s) => s.startsWith("event: speak")).length, 0);
+
+    // Event from main session of opted-in preset triggers SSE speak job
+    scopedSessionHandler(
+      { id: "s-main", header: { agentPreset: "main-preset" } },
+      { type: "assistant/message", data: { message: { id: "m2", content: [{ type: "text", text: "好的。\n<tts>你好世界。测试第二句。</tts>" }] } } },
+    );
     const speakFrames = sseWrites.filter((s) => s.startsWith("event: speak"));
     assert.equal(speakFrames.length, 1);
     const jobPayload = JSON.parse(speakFrames[0].split("data: ")[1]);
     assert.equal(jobPayload.messageId, "m2");
+    assert.equal(jobPayload.presetId, "main-preset");
     assert.deepEqual(jobPayload.segments, ["你好世界。测试第二句。"]);
 
     // Duplicate messageId ignored
-    sessionListener({ id: "s1" }, {
-      type: "assistant/message",
-      data: { message: { id: "m2", content: [{ type: "text", text: "<tts>重复</tts>" }] } },
-    });
+    scopedSessionHandler(
+      { id: "s-main", header: { agentPreset: "main-preset" } },
+      { type: "assistant/message", data: { message: { id: "m2", content: [{ type: "text", text: "<tts>重复</tts>" }] } } },
+    );
     assert.equal(sseWrites.filter((s) => s.startsWith("event: speak")).length, 1);
 
     // Multi-segment synthesis reuses ONE lifecycle lease until finishJob
@@ -267,14 +350,14 @@ test("tag-autospeak injects prompt ONLY when enabled, captures assistant/message
     assert.equal(segHit.cached, true);
     assert.equal(leaseCount, 1);
 
-    // Disable: disposes prompt immediately
+    // Disable: unregisters from dsh.presetPlugins and prompt returns ""
     config = mergeConfig(config, { tts: { autoSpeak: { enabled: false } } });
     autoSpeak.sync();
-    assert.equal(promptDisposed, 1);
+    assert.equal(registry.entries.has(AUTO_SPEAK_PLUGIN_ID), false);
+    assert.equal(scopedPromptDef.text({ agent: mainAgent }), "");
   } finally {
-    for (const c of cleanups) {
-      if (typeof c === "function") c();
-    }
+    for (const c of presetCleanups) c();
+    for (const c of cleanups) c();
     await new Promise((resolve) => server.close(resolve));
     fs.rmSync(cacheDir, { recursive: true, force: true });
   }
@@ -399,7 +482,7 @@ test("tts-bridge registers, switches provider, configures voice, edits pacing, a
     );
     assert.equal(status, 200);
     const parsed = JSON.parse(body);
-    assert.equal(parsed.build, "0.4.1");
+    assert.equal(parsed.build, "0.5.0");
     assert.equal(parsed.config.tts.sampleRate, 44100);
     assert.ok(parsed.cacheStatus);
     assert.equal(registeredProvider.info.audio.sampleRate, 44100);

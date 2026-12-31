@@ -1,7 +1,7 @@
 {
   "meta": {
     "title": "Voice suite",
-    "description": "Enhancement suite built on DSH's official Voice input and Read aloud bundles, available under Settings > Voice suite. Adds keyboard and mouse side-button shortcuts for voice input, recognition language and audio-limit controls, a universal HTTP JSON local TTS backend that takes over official read-aloud, on-demand server start and idle VRAM/RAM release, local WAV cache management, and opt-in tag-based AI auto-speak (off by default, zero prompt overhead when disabled). When using local TTS, disable the official DeepSeek cloud synthesis toggle (text-to-speech-deepseek) in Plugins to avoid cloud requests or billing.",
+    "description": "Standalone extension suite depending on DSH's official Voice input and Read aloud bundles, available under Settings > Voice suite. Adds keyboard and mouse side-button shortcuts for voice input, recognition language and audio-limit controls, a universal HTTP JSON local TTS backend that takes over official read-aloud, on-demand server start and idle VRAM/RAM release, local WAV cache management, and strictly preset-scoped tag-based AI auto-speak (when enabled, it appears under Non-official plugins for per-preset opt-in and is never exposed globally or to subagents). When using local TTS, disable the official DeepSeek cloud synthesis toggle (text-to-speech-deepseek) in Plugins to avoid cloud requests or billing.",
     "detail": "docs/DETAIL.md"
   }
 }
